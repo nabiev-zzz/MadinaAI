@@ -29,7 +29,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
         if any(marker in music_request for marker in ("ozing bilasan", "farqi yoq", "o zing tanla", "biror nima")):
             return VoiceCommand("music_play", argument="")
         query = re.sub(
-            r"^(?:(?:musiqa|qoshiq|kuy|ashula)\\s+)?"
+            r"^(?:(?:musiqa|qoshiq|kuy|ashula)\s+)?"
             r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\s*",
             "",
             music_request,
