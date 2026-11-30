@@ -34,7 +34,6 @@ class MadinaAssistant:
             return
         self.ui_event("subtitle", message)
         self.ui_event("state", "speaking")
-        print(f"Madina: {message}")
         if self.speech is None:
             print("Ovozli javob mavjud emas: nutq tizimi ishga tushmagan.")
         else:
@@ -581,7 +580,6 @@ class MadinaAssistant:
         elif self._handle_book_phrase(phrase):
             keep_listening = True
         else:
-            print(f"Siz: {phrase}")
             self.ui_event("state", "thinking")
             keep_listening = self._execute(phrase)
 
