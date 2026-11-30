@@ -1,11 +1,6 @@
-"""Uzbek neural speech output with an honest offline fallback policy."""
+"""Offline Windows speech output using installed SAPI voices."""
 from __future__ import annotations
 
-import asyncio
-import tempfile
-import time
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Iterable
 
 
@@ -15,55 +10,50 @@ _FEMALE_VOICE_HINTS = (
 )
 
 
+def _is_uzbek_voice(voice: object) -> bool:
+    name = str(getattr(voice, "name", "")).lower()
+    languages = getattr(voice, "languages", ()) or ()
+    language_data = " ".join(str(item).lower() for item in languages)
+    combined = f"{name} {language_data}"
+    return any(token in combined for token in ("uzbek", "uz-uz", "0443", "0x443"))
+
+
 def choose_preferred_voice(voices: Iterable[object]) -> object | None:
     voice_list = list(voices)
+    if not voice_list:
+        return None
+    for voice in voice_list:
+        if _is_uzbek_voice(voice):
+            return voice
     for voice in voice_list:
         name = str(getattr(voice, "name", "")).lower()
         if any(hint in name for hint in _FEMALE_VOICE_HINTS):
             return voice
-    return voice_list[0] if voice_list else None
+    return voice_list[0]
 
 
 class SpeechOutput:
-    """Microsoft Uzbek neural TTS. Text is sent online for synthesis."""
+    """Local text-to-speech through Windows voices; no network or pygame."""
 
-    def __init__(
-        self,
-        rate: int = 175,
-        volume: float = 0.9,
-        voice: str = "uz-UZ-MadinaNeural",
-    ) -> None:
-        self.voice = voice
-        self.voice_name = "Microsoft Madina — o'zbekcha ayol ovozi"
-        self.rate = rate
-        self.volume = max(0.0, min(1.0, volume))
-        self._mixer_ready = False
+    def __init__(self, rate: int = 175, volume: float = 0.9) -> None:
+        import pyttsx3
+
+        self._engine = pyttsx3.init()
+        self._engine.setProperty("rate", rate)
+        self._engine.setProperty("volume", max(0.0, min(1.0, volume)))
+        selected = choose_preferred_voice(self._engine.getProperty("voices") or [])
+        if selected is None:
+            self.voice_name = "Windows standart ovozi"
+            self.uzbek_voice_available = False
+        else:
+            self._engine.setProperty("voice", selected.id)
+            self.voice_name = str(selected.name)
+            self.uzbek_voice_available = _is_uzbek_voice(selected)
 
     def speak(self, text: str) -> None:
-        if not text.strip():
-            return
-        import edge_tts
-        import pygame
-
-        async def synthesize(path: str) -> None:
-            communicate = edge_tts.Communicate(
-                text,
-                self.voice,
-                rate=f"{self.rate - 175:+d}%",
-            )
-            await communicate.save(path)
-
-        with tempfile.TemporaryDirectory(prefix="madina_tts_") as folder:
-            audio_path = str(Path(folder) / "speech.mp3")
-            asyncio.run(synthesize(audio_path))
-            if not self._mixer_ready:
-                pygame.mixer.init()
-                self._mixer_ready = True
-            pygame.mixer.music.set_volume(self.volume)
-            pygame.mixer.music.load(audio_path)
-            pygame.mixer.music.play()
-            while pygame.mixer.music.get_busy():
-                time.sleep(0.05)
+        if text and text.strip():
+            self._engine.say(text.strip())
+            self._engine.runAndWait()
 
 
 @dataclass(frozen=True)
