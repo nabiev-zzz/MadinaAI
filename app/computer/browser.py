@@ -148,8 +148,19 @@ class BrowserController:
                 + str(exc)[:240]
             ) from exc
 
+    def _require_driver(self):
+        """Return the existing controlled Chrome session without launching a new one."""
+        if self.driver is None:
+            raise BrowserActionError("Madina boshqargan Chrome oynasi hozir ochiq emas.")
+        try:
+            _ = self.driver.current_url
+        except WebDriverException as exc:
+            self.driver = None
+            raise BrowserActionError("Chrome oynasi yopilgan yoki ulanish uzilgan.") from exc
+        return self.driver
+
     def stop_youtube_music(self) -> str:
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         if "youtube.com" not in driver.current_url:
             raise BrowserActionError("Hozir brauzerda YouTube videosi ochiq emas.")
         videos = driver.find_elements(By.CSS_SELECTOR, "video")
@@ -159,7 +170,7 @@ class BrowserController:
         return "YouTube musiqasini to'xtatdim."
 
     def resume_youtube_music(self) -> str:
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         if "youtube.com" not in driver.current_url:
             raise BrowserActionError("Hozir YouTube videosi ochiq emas.")
         video = WebDriverWait(driver, self.wait_seconds).until(
@@ -186,7 +197,7 @@ class BrowserController:
         return "YouTube musiqasini davom ettirdim."
 
     def close_youtube_tab(self) -> str:
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         if "youtube.com" not in driver.current_url:
             raise BrowserActionError("Hozirgi sahifa YouTube emas.")
         if len(driver.window_handles) > 1:
@@ -279,11 +290,12 @@ class BrowserController:
         return f"{label} maydoniga matn kiritdim. Yuborish yoki saqlashni o'zimcha bajarmadim."
 
     def close(self) -> None:
-        if self.driver is not None:
-            try:
-                self.driver.quit()
-            except Exception:
-                pass
+        driver = self._require_driver()
+        try:
+            driver.quit()
+        except WebDriverException as exc:
+            self.driver = None
+            raise BrowserActionError("Chrome oynasini yopishda xatolik yuz berdi.") from exc
         self.driver = None
 
 
@@ -325,5 +337,5 @@ def browser_action(action: str, argument: str = "") -> str:
         return _controller.fill_field(label, value)
     if action == "browser_close":
         _controller.close()
-        return "Madina brauzer oynasini yopdi."
+        return "Madina boshqargan Chrome oynasini yopdim."
     raise BrowserActionError("Bu brauzer amali mavjud emas.")
