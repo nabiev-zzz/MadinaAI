@@ -4,19 +4,26 @@
 
 ## Product decisions
 - Primary language: Uzbek (`uz`).
-- Voice: natural female-sounding Uzbek TTS where a suitable voice is installed/available.
-- Interaction: voice-first; wake phrase is **“Madina”**.
-- Runtime: hybrid. Local wake/listening and safe local commands where supported; cloud AI only when configured and online.
+- Voice: prefers a likely female-sounding installed Windows system voice; falls back to the default voice if none is identifiable.
+- Interaction: voice-first; planned wake phrase is **“Madina”**.
+- Runtime: hybrid. Local speech output and safe local checks; cloud AI only when configured and online.
 - Platform: Windows first; Android integration later.
 
 ## Safety principles
 - Microphone activity must be visible and controllable.
+- The current microphone check only detects an input device; it does not record audio.
 - Destructive actions, sending messages, purchases, credential access, and production deployments require explicit confirmation.
 - Secrets belong in local environment variables or a local `.env` file, never in Git.
 - Offline Uzbek speech recognition quality depends on the installed model; the project must report unavailable capabilities honestly rather than pretending they work.
 
 ## Development status
-This repository currently contains the initial project scaffold. Voice engines and computer-control capabilities will be added incrementally and tested on Windows.
+- [x] Initial project scaffold.
+- [x] Local text-to-speech integration through the installed Windows system voice.
+- [x] Microphone input-device detection without recording.
+- [ ] Verified Uzbek speech-to-text model and wake-word listening.
+- [ ] Voice command routing and permission-controlled computer actions.
+
+The speech output and microphone check have been added to the code, but have not yet been run on the user's Windows computer. Device and voice availability must be verified there.
 
 ## Quick start
 Python 3.11+ is recommended.
@@ -28,7 +35,5 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-The first version starts in a safe setup/status mode until a supported speech engine and model are configured.
-
 ## Configuration
-Copy `.env.example` to `.env` and fill in only the providers you choose. Never commit `.env`.
+Copy `.env.example` to `.env`. Never commit `.env` or place API keys in source code.
