@@ -55,6 +55,7 @@ Tokenni hech qachon chatga yoki GitHub repozitoriyga yuborma. Uni faqat kompyute
 
 Ovozli buyruqlar:
 - "Madina, GitHub repolarim" — ruxsat berilgan repozitoriylarni sanaydi.
+- "Madina, GitHub nabiev-zzz/MadinaAI ni och" — repozitoriyni brauzerda ochadi.
 - "Madina, GitHub nabiev-zzz/MadinaAI haqida" — repo ma'lumotini aytadi.
 - "Madina, GitHub nabiev-zzz/MadinaAI fayllarini ko'rsat" — fayl/papkalar tuzilmasini ko'rsatadi.
 - "Madina, GitHub nabiev-zzz/MadinaAI fayl README.md ni och" — faylni o'qib, AI orqali tushuntiradi.
