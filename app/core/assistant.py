@@ -429,10 +429,11 @@ class MadinaAssistant:
                 "chunks": chunks,
                 "index": 0,
             }
+            source_name = "Project Gutenberg" if "gutenberg.org" in book.url else "Wikisource"
             self._say(
                 f"Internetdan {book.title} kitobining ochiq matnli nusxasini topdim. "
                 f"Muallif: {book.authors}. Til kodi: {book.language}. "
-                "Hozir birinchi qismini o'qib beraman."
+                f"Manba: {source_name}. Hozir matnni ovoz chiqarib o'qishni boshlayman."
             )
             self._read_next_book_chunk()
         except Exception as exc:
