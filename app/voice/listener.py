@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import queue
 import re
+import threading
 from pathlib import Path
 from typing import Callable
 
@@ -38,27 +39,29 @@ class SpeechInput:
         import sounddevice as sd
         from vosk import KaldiRecognizer
 
-        audio_queue: queue.Queue[bytes] = queue.Queue(maxsize=self.buffer_blocks)
+        audio_queue: queue.Queue[bytes] = queue.Queue(maxsize=max(24, self.buffer_blocks))
         device_overflow = False
-        dropped_chunks = 0
+        processing = threading.Event()
 
         def audio_callback(indata, frames, time_info, status) -> None:
-            nonlocal device_overflow, dropped_chunks
+            nonlocal device_overflow
+            if processing.is_set():
+                return
             if status and getattr(status, "input_overflow", False):
                 device_overflow = True
             chunk = bytes(indata)
             try:
                 audio_queue.put_nowait(chunk)
             except queue.Full:
+                # Keep the newest audio without flooding the console.
                 try:
                     audio_queue.get_nowait()
-                    dropped_chunks += 1
                 except queue.Empty:
                     pass
                 try:
                     audio_queue.put_nowait(chunk)
                 except queue.Full:
-                    dropped_chunks += 1
+                    pass
 
         recognizer = KaldiRecognizer(self._model, self.sample_rate)
         print("Mikrofon tinglayapti. To'xtatish uchun Ctrl+C bosing.")
@@ -77,21 +80,30 @@ class SpeechInput:
                     continue
 
                 if device_overflow:
-                    print("Ogohlantirish: mikrofon qurilmasi audio bo'lagini yo'qotdi.")
+                    print("Mikrofon band bo'ldi; tinglash davom etmoqda.")
                     device_overflow = False
-                if dropped_chunks:
-                    print(f"{dropped_chunks} ta kechikkan audio bo'lagi tashlab yuborildi.")
-                    dropped_chunks = 0
 
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
                     phrase = str(result.get("text", "")).strip()
                     if phrase:
-                        keep_listening = on_text(phrase)
-                        while True:
-                            try:
-                                audio_queue.get_nowait()
-                            except queue.Empty:
-                                break
+                        # Pause capture while Madina thinks/speaks so old audio
+                        # cannot pile up and overflow the bounded queue.
+                        processing.set()
+                        try:
+                            while True:
+                                try:
+                                    audio_queue.get_nowait()
+                                except queue.Empty:
+                                    break
+                            keep_listening = on_text(phrase)
+                        finally:
+                            while True:
+                                try:
+                                    audio_queue.get_nowait()
+                                except queue.Empty:
+                                    break
+                            recognizer.Reset()
+                            processing.clear()
                         if keep_listening is False:
                             return
