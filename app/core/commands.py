@@ -21,6 +21,18 @@ def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
     if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
         return VoiceCommand("telegram_send_start")
+    # Natural Uzbek requests to find a Telegram contact.
+    if value.startswith(("telegramda ", "telegramdan ")) and any(
+        token in value for token in ("kontakt", "top", "qidir", "och", "yoz", "xabar")
+    ):
+        contact = re.sub(r"^(telegramda|telegramdan)\\s+", "", value)
+        contact = re.sub(
+            r"\\s+(kontakt(ni|ni)?|kontaktli yakir|kontaktdan|topib ber|top|qidir|ochib ber|och|unga yoz|xabar yoz|xabar yubor).*$",
+            "",
+            contact,
+        ).strip(" ,.!?")
+        if contact:
+            return VoiceCommand("telegram_contact_start", argument=contact)
     if any(p in value for p in ("soat necha", "soat nechi", "soat nechchi", "soat nechta", "vaqtni ayt", "vaqt necha", "soatni korsat")):
         return VoiceCommand("clock")
     if any(p in value for p in ("kalendar", "oylik jadval")): return VoiceCommand("calendar")
