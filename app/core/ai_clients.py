@@ -49,20 +49,10 @@ class AIClient:
                 "https://generativelanguage.googleapis.com/v1beta/models",
                 self.settings.gemini_model,
             ),
-            "groq": ProviderConfig(
-                "groq", "GROQ_API_KEY",
-                "https://api.groq.com/openai/v1/chat/completions",
-                self.settings.groq_model,
-            ),
             "openrouter": ProviderConfig(
                 "openrouter", "OPENROUTER_API_KEY",
                 "https://openrouter.ai/api/v1/chat/completions",
                 self.settings.openrouter_model,
-            ),
-            "deepseek": ProviderConfig(
-                "deepseek", "DEEPSEEK_API_KEY",
-                "https://api.deepseek.com/chat/completions",
-                self.settings.deepseek_model,
             ),
         }
         order = [self.settings.ai_provider, *self.settings.ai_fallbacks]
@@ -103,8 +93,8 @@ class AIClient:
         if not attempted:
             return (
                 "AI provayder kalitlari sozlanmagan. .env faylida "
-                "GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY yoki "
-                "DEEPSEEK_API_KEY qiymatlaridan kamida bittasini kiriting."
+                "GEMINI_API_KEY yoki OPENROUTER_API_KEY qiymatlaridan "
+                "kamida bittasini kiriting."
             )
         # Keep diagnostics generic; never include keys, headers or response bodies.
         print("AI provayderlarida xatolik: " + "; ".join(errors))
