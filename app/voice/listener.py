@@ -50,7 +50,10 @@ class SpeechInput:
         blocksize: int = 8000,
         buffer_blocks: int = 12,
     ) -> None:
-        from vosk import Model
+        from vosk import Model, SetLogLevel
+
+        # Vosk/Kaldi initialization logs are diagnostic noise for normal use.
+        SetLogLevel(-1)
 
         self.model_path = Path(model_path)
         if not self.model_path.is_dir():
