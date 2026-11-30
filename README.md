@@ -12,6 +12,8 @@
 - [x] Har bir foydalanuvchiga mo'ljallangan javobni ovozga uzatish.
 - [x] Microsoft Edge TTS orqali o'zbekcha MadinaNeural ayol ovozi; internet bo'lmasa Windows SAPI zaxirasi.
 - [x] Gemini asosiy AI va OpenRouter zaxira AI.
+- [x] Telegram Desktopni ovoz bilan ochish.
+- [x] Kontakt chatini foydalanuvchi tanlaganidan keyin, ovozli tasdiq bilan Telegram xabari yuborish.
 - [ ] Dasturlar ichida murakkab real vazifalarni bajarish — keyingi bosqich.
 - [ ] Windows tizimiga kirganda avtomatik ishga tushish — keyingi bosqich.
 
@@ -30,6 +32,16 @@ O'zbekcha Vosk modeli `models/vosk-model-small-uz-0.22` ichida bo'lishi kerak. M
 
 ## Ovoz va maxfiylik
 Mikrofon tinglashi Vosk orqali lokal bajariladi; tanilgan audio serverga yuborilmaydi. Tabiiy o'zbekcha MadinaNeural ovozini yaratish uchun javob matni Microsoft Edge TTS xizmatiga yuboriladi va audio kompyuterda ijro etiladi. Internet bo'lmasa, mavjud Windows SAPI ovozi zaxira sifatida ishlatiladi. Maxfiy yoki shaxsiy matnlarni bulutli TTS orqali ovozlashni xohlamasangiz, internet TTS'ni o'chirib, faqat lokal ovozdan foydalaning.
+
+## Telegram orqali xabar yuborish
+
+1. "Madina, Telegramni och" deb ayting.
+2. "Madina, Telegramga xabar yubor" deb ayting.
+3. Kontakt ismini ayting, so'ng Telegramda aynan shu kontakt chatini o'zingiz ochib, "tayyor" deng.
+4. Xabar matnini ayting. Madina matnni ovoz chiqarib qaytaradi.
+5. Faqat "ha yubor" deganingizdan keyin, Telegram oynasi faol bo'lsa, xabar yuboriladi. "bekor" deb istalgan bosqichda to'xtatish mumkin.
+
+Madina kontaktlar ro'yxatini avtomatik o'qimaydi; chatni foydalanuvchi tanlaydi. Xabar yuborish uchun `pyautogui`, `pyperclip` va `pygetwindow` paketlari `requirements.txt` orqali o'rnatiladi.
 
 ## Ovozli buyruqlar
 - "Madina, soat nechi?" — jonli soat paneli.
