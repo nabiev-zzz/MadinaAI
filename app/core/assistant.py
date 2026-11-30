@@ -388,7 +388,7 @@ class MadinaAssistant:
                 phrase,
                 count=1,
                 flags=re.IGNORECASE,
-            ).strip(" ,.!?;:")
+            ).strip(" ,")
             if not phrase:
                 self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
                 self.awaiting_command = True
@@ -402,7 +402,7 @@ class MadinaAssistant:
                 phrase,
                 count=1,
                 flags=re.IGNORECASE,
-            ).strip(" ,.!?;:")
+            ).strip(" ,")
 
         self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
         self.awaiting_command = True
