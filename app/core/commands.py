@@ -26,7 +26,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
         token in value for token in ("top", "qidir", "izla", "ochib ber")
     ):
         movie_query = re.sub(
-            r"\s+(?:(?:kino|film|serial)(?:ni|ni)?\s+)?(?:topib ber|top|qidirib ber|qidir|izlab ber|izla|ochib ber)$",
+            r"\s+(?:(?:kino|film|serial)(?:ni|ini)?\s+)?(?:topib ber|top|qidirib ber|qidir|izlab ber|izla|ochib ber)$",
             "",
             movie_request,
             flags=re.IGNORECASE,
