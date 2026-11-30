@@ -63,6 +63,15 @@ class VoiceCommandTests(unittest.TestCase):
     def test_music_stop(self):
         self.assertEqual(parse_voice_command("musiqani to'xtat").name, "music_stop")
 
+    def test_music_resume_without_repeating_music_word(self):
+        self.assertEqual(parse_voice_command("davom et").name, "music_resume")
+
+    def test_close_chrome(self):
+        self.assertEqual(parse_voice_command("Chromeni yop").name, "browser_close")
+
+    def test_close_youtube_tab(self):
+        self.assertEqual(parse_voice_command("YouTubni yop").name, "browser_close_tab")
+
     def test_open_browser(self):
         command = parse_voice_command("brauzerni och")
         self.assertEqual(command.name, "browser_open")
