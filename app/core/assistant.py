@@ -55,6 +55,8 @@ class MadinaAssistant:
             self._github_list()
         elif command.name == "github_info":
             self._github_info(command.argument)
+        elif command.name == "github_open":
+            self._github_open(command.argument)
         elif command.name == "github_tree":
             self._github_tree(command.argument)
         elif command.name == "github_read_file":
@@ -206,6 +208,16 @@ class MadinaAssistant:
         except Exception as exc:
             self._say(f"GitHub ro'yxatini ololmadim, jonim. {exc}")
 
+    def _github_open(self, repository: str) -> None:
+        try:
+            from app.integrations.github import GitHubClient
+            GitHubClient().get_repository(repository)
+            import webbrowser
+            webbrowser.open(f"https://github.com/{repository}")
+            self._say(f"{repository} repozitoriysini brauzerda ochdim, jonim.")
+        except Exception as exc:
+            self._say(f"Repozitoriyni ocholmadim, jonim. {exc}")
+
     def _github_info(self, repository: str) -> None:
         try:
             from app.integrations.github import GitHubClient
@@ -324,7 +336,7 @@ class MadinaAssistant:
             if direct_command.name in {
                 "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide",
                 "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website", "telegram_send_start", "telegram_contact_start",
-                "github_list", "github_info", "github_tree", "github_read_file", "github_edit_file"
+                "github_list", "github_info", "github_open", "github_tree", "github_read_file", "github_edit_file"
             }:
                 self.ui_event("state", "thinking")
                 return self._execute(phrase)
