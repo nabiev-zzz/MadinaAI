@@ -101,9 +101,6 @@ def search_book(title: str) -> Book:
     chosen = None
     for _, item in ranked[:10]:
         languages = item.get("languages") or []
-        # Prefer English if available; do not pretend this is an Uzbek translation.
-        if languages and "en" not in languages:
-            continue
         text_url = _plain_text_url(item.get("formats") or {})
         if text_url:
             chosen = (item, text_url)
