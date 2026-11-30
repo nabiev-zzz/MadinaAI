@@ -52,6 +52,31 @@ def parse_voice_command(text: str) -> VoiceCommand:
     )):
         return VoiceCommand("browser_close_tab")
 
+    # Track navigation and language-specific music requests.
+    if any(token in value for token in (
+        "keyingisi", "keyingisini", "keyingi qoshiq", "keyingi musiqa",
+        "navbatdagisi", "navbatdagi qoshiq", "oldinga ot",
+    )):
+        return VoiceCommand("music_next")
+    if any(token in value for token in (
+        "oldingisi", "oldingi qoshiq", "oldingi musiqa", "avvalgi qoshiq",
+        "orqaga qayt", "bittasi oldinga emas",
+    )):
+        return VoiceCommand("music_previous")
+
+    language_queries = (
+        (("ozbekcha", "uzbekcha", "ozbek musiqasi", "uzbek musiqasi"), "Uzbek music songs"),
+        (("inglizcha", "ingliz musiqasi", "english music"), "English music songs"),
+        (("ruscha", "rus musiqasi", "russian music"), "Russian music songs"),
+        (("turkcha", "turk musiqasi", "turkish music"), "Turkish music songs"),
+        (("koreyscha", "koreys musiqasi", "korean music"), "Korean music songs"),
+    )
+    for phrases, search_query in language_queries:
+        if any(phrase in value for phrase in phrases) and any(
+            verb in value for verb in ("qoy", "qoyib ber", "musiqa", "ashula", "qoshiq", "eshittir", "top")
+        ):
+            return VoiceCommand("music_play", argument=search_query)
+
     # Music transport controls: resume/pause/stop can be spoken without repeating "musiqa".
     if any(token in value for token in ("davom et", "davom ettir", "qayta boshla", "qayta qoy")):
         return VoiceCommand("music_resume")
