@@ -14,7 +14,8 @@ class TelegramVoiceFlowTests(unittest.TestCase):
 
     def test_flow_requires_user_to_open_chat_and_confirm(self):
         assistant = self.make_assistant()
-        assistant._handle_phrase("Ali")
+        with patch("app.integrations.telegram_desktop.search_telegram_contact"):
+            assistant._handle_phrase("Ali")
         self.assertEqual(assistant.telegram_flow["stage"], "wait_chat")
         assistant._handle_phrase("tayyor")
         self.assertEqual(assistant.telegram_flow["stage"], "message")
