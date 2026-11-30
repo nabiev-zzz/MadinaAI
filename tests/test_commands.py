@@ -7,6 +7,9 @@ class VoiceCommandTests(unittest.TestCase):
     def test_clock(self):
         self.assertEqual(parse_voice_command("soat nechi bo'ldi").name, "clock")
 
+    def test_clock_necha_boldi(self):
+        self.assertEqual(parse_voice_command("soat necha bo'ldi").name, "clock")
+
     def test_calendar(self):
         self.assertEqual(parse_voice_command("kalendarni ko'rsat").name, "calendar")
 
