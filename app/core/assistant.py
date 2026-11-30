@@ -37,9 +37,7 @@ class MadinaAssistant:
         if normalized in {"salom", "assalomu alaykum"}:
             self._say("Va alaykum assalom!")
         else:
-            self._say(
-                "Gappingizni eshitdim, lekin bu buyruq hali bajarishga ulanmagan."
-            )
+            self._say("Gappingizni eshitdim, lekin bu buyruq hali bajarishga ulanmagan.")
             print("Tanishilgan matn:", phrase)
         return True
 
@@ -53,7 +51,12 @@ class MadinaAssistant:
                 rate=self.settings.tts_rate,
                 volume=self.settings.tts_volume,
             )
-            print(f"Ovoz: {self.speech.voice_name}")
+            print(f"Mahalliy ovoz: {self.speech.voice_name}")
+            if not self.speech.uzbek_voice_available:
+                print(
+                    "ESLATMA: Windows'da o'zbekcha offline ovoz topilmadi. "
+                    "Mahalliy ovoz ishlatiladi, ammo talaffuz sof o'zbekcha bo'lmasligi mumkin."
+                )
         except Exception as exc:
             print(f"Ovoz chiqarish ishga tushmadi: {exc}")
 
