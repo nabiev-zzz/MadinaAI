@@ -151,6 +151,13 @@ class MadinaAssistant:
                 self._say(browser_action("music_resume"))
             except Exception as exc:
                 self._say(f"Musiqani davom ettira olmadim: {exc}")
+        elif command.name in {"music_next", "music_previous"}:
+            try:
+                from app.computer.browser import browser_action
+                action = "music_next" if command.name == "music_next" else "music_previous"
+                self._say(browser_action(action))
+            except Exception as exc:
+                self._say(f"Qo'shiqni almashtira olmadim: {exc}")
         elif command.name == "browser_close_tab":
             try:
                 from app.computer.browser import browser_action
