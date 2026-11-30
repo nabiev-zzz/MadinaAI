@@ -79,5 +79,13 @@ class SpeechInput:
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
                     phrase = str(result.get("text", "")).strip()
-                    if phrase and on_text(phrase) is False:
-                        return
+                    if phrase:
+                        should_continue = on_text(phrase)
+                        # Ignore buffered audio captured while the assistant was speaking.
+                        while True:
+                            try:
+                                audio_queue.get_nowait()
+                            except queue.Empty:
+                                break
+                        if should_continue is False:
+                            return
