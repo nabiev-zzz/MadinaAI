@@ -1,4 +1,6 @@
 from datetime import datetime
+import re
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -17,6 +19,8 @@ class MadinaAssistant:
         self.ai = AIClient(self.settings)
         self.speech: SpeechOutput | None = None
         self.awaiting_command = False
+        self.session_timeout_seconds = 300
+        self.session_expires_at = 0.0
         self.telegram_flow: dict[str, str] | None = None
         self.github_flow: dict[str, str] | None = None
         self.ui_event = ui_event or (lambda _event, _detail="": None)
@@ -343,36 +347,57 @@ class MadinaAssistant:
         return True
 
     def _handle_phrase(self, phrase: str) -> bool:
-        if getattr(self, "github_flow", None):
-            return self._handle_github_phrase(phrase)
-        if self.telegram_flow:
-            return self._handle_telegram_phrase(phrase)
-        print(f"Siz: {phrase}")
-        if not self.awaiting_command:
-            if contains_wake_word(phrase, self.settings.wake_word):
+        """Require one wake word, then keep the voice session open for 5 minutes of inactivity."""
+        now = time.monotonic()
+        session_active = now < self.session_expires_at
+        wake_word = self.settings.wake_word
+
+        if not session_active:
+            if not contains_wake_word(phrase, wake_word):
+                return True
+            self.ui_event("state", "awake")
+            phrase = re.sub(
+                rf"\\b{re.escape(wake_word)}\\b",
+                "",
+                phrase,
+                count=1,
+                flags=re.IGNORECASE,
+            ).strip(" ,.!?;:")
+            if not phrase:
+                self.session_expires_at = time.monotonic() + self.session_timeout_seconds
                 self.awaiting_command = True
-                self.ui_event("state", "awake")
-                remainder = normalize_command(phrase).replace(self.settings.wake_word, "", 1).strip()
-                if remainder:
-                    self.awaiting_command = False
-                    self.ui_event("state", "thinking")
-                    return self._execute(remainder)
                 self._say("Ha, jonim, eshitaman.")
                 return True
+        else:
+            # Any new utterance refreshes the inactivity countdown.
+            phrase = re.sub(
+                rf"\\b{re.escape(wake_word)}\\b",
+                "",
+                phrase,
+                count=1,
+                flags=re.IGNORECASE,
+            ).strip(" ,.!?;:")
 
-            direct_command = parse_voice_command(phrase)
-            if direct_command.name in {
-                "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide",
-                "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website", "telegram_send_start", "telegram_contact_start",
-                "browser_open", "browser_navigate", "browser_search", "browser_read", "browser_click_link", "browser_fill", "github_list", "github_info", "github_open", "github_tree", "github_read_file", "github_edit_file"
-            }:
-                self.ui_event("state", "thinking")
-                return self._execute(phrase)
-            return True
+        self.session_expires_at = time.monotonic() + self.session_timeout_seconds
+        self.awaiting_command = True
 
-        self.awaiting_command = False
-        self.ui_event("state", "thinking")
-        return self._execute(phrase)
+        if getattr(self, "github_flow", None):
+            keep_listening = self._handle_github_phrase(phrase)
+        elif self.telegram_flow:
+            keep_listening = self._handle_telegram_phrase(phrase)
+        else:
+            print(f"Siz: {phrase}")
+            self.ui_event("state", "thinking")
+            keep_listening = self._execute(phrase)
+
+        if keep_listening is False:
+            self.session_expires_at = 0.0
+            self.awaiting_command = False
+            return False
+
+        # Start the full five-minute idle window after Madina finishes responding.
+        self.session_expires_at = time.monotonic() + self.session_timeout_seconds
+        return True
 
     def run(self) -> None:
         print("MADINA AI — ovozli yordamchi")
