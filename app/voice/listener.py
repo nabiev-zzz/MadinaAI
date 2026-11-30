@@ -47,7 +47,7 @@ class SpeechInput:
             while True:
                 audio, overflowed = stream.read(4000)
                 if overflowed:
-                    print("Ogohlantirish: mikrofon buferi buferi to'lib qoldi.")
+                    print("Ogohlantirish: mikrofon buferi to'lib qoldi.")
                 if recognizer.AcceptWaveform(bytes(audio)):
                     result = json.loads(recognizer.Result())
                     phrase = str(result.get("text", "")).strip()
