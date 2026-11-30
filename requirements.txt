@@ -4,3 +4,6 @@ vosk>=0.3.45
 pyttsx3>=2.98
 edge-tts>=7.3.1
 miniaudio>=1.73
+pyautogui>=0.9.54
+pyperclip>=1.9.0
+pygetwindow>=0.0.9
