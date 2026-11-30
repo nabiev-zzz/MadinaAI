@@ -38,12 +38,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
         match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+ni\s+o'?zgartir\s+(.+)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_edit_file", argument=f"{match.group(1)}|{match.group(2).strip()}|{match.group(3).strip()}")
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+yangi fayl\s+(.+?)\s+yarat\s+(.+)$", raw_value, re.IGNORECASE)
-        if match:
-            return VoiceCommand("github_create_file", argument=f"{match.group(1)}|{match.group(2).strip()}|{match.group(3).strip()}")
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+ni\s+(?:ochir|ochirib tashla)$", raw_value, re.IGNORECASE)
-        if match:
-            return VoiceCommand("github_delete_file", argument=f"{match.group(1)}|{match.group(2).strip()}")
+
     # Natural Uzbek requests to find a Telegram contact.
     if value.startswith(("telegramda ", "telegramdan ")) and any(
         token in value for token in ("kontakt", "top", "qidir", "och", "yoz", "xabar")
