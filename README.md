@@ -1,9 +1,9 @@
 # MADINA AI
 
-**MADINA AI** — Windows uchun ovoz orqali boshqariladigan shaxsiy yordamchi. JARVIS obrazidan ilhomlangan, ammo o'ziga xos nom, interfeys va funksiyalar bilan.
+**MADINA AI** — Windows uchun ovoz va matn orqali boshqariladigan shaxsiy AI agent. JARVIS obrazidan ilhomlangan, ammo o'ziga xos nom, interfeys va funksiyalar bilan.
 
 ## Hozirgi imkoniyatlar
-- [x] O'zbekcha Vosk modeli orqali offline nutqni tanish.
+- [x] O'zbekcha Vosk modeli orqali offline nutqni tanish.\n- [x] HUD ichidagi matnli chat: yozish maydoni, yuborish tugmasi va suhbat tarixi.\n- [x] Ovozli va yozma xabarlar bitta Intent/Director yo'nalishidan o'tadi.
 - [x] Cheklangan mikrofon navbati orqali kechikish/bufer to'lishini kamaytirish.
 - [x] Futuristik HUD: animatsiyali markaziy orb, holat ranglari, ovoz to'lqini va tizim kartalari.
 - [x] Ovozli buyruq bilan soat, sana, hafta kuni va kalendarni ko'rsatish.
@@ -13,7 +13,7 @@
 - [x] Microsoft Edge TTS orqali o'zbekcha MadinaNeural ayol ovozi; internet bo'lmasa Windows SAPI zaxirasi.
 - [x] Gemini asosiy AI va OpenRouter zaxira AI.
 - [x] Telegram Desktopni ovoz bilan ochish.
-- [x] Playwright orqali ko'rinadigan brauzer: sayt ochish, qidirish, sahifani o'qish, havolani ochish va maydonlarni to'ldirish.
+- [x] Selenium orqali ko'rinadigan Chrome: sayt ochish, qidirish, sahifani o'qish, havolani ochish va maydonlarni to'ldirish.
 - [x] Kontakt chatini foydalanuvchi tanlaganidan keyin, ovozli tasdiq bilan Telegram xabari yuborish.
 - [ ] Dasturlar ichida murakkab real vazifalarni bajarish — keyingi bosqich.
 - [ ] Windows tizimiga kirganda avtomatik ishga tushish — keyingi bosqich.
@@ -32,7 +32,7 @@ python main.py
 
 O'zbekcha Vosk modeli `models/vosk-model-small-uz-0.22` ichida bo'lishi kerak. Model GitHub'ga yuklanmaydi. `.env` ichiga Gemini va OpenRouter kalitlarini kiriting; haqiqiy kalitlarni GitHub'ga yubormang.
 
-## Ovoz va maxfiylik
+\n## Matnli va ovozli suhbat\n\nMADINA HUD pastidagi yozish maydoniga savol yoki buyruq yozib, **YUBORISH** tugmasini bosing yoki Enter tugmasidan foydalaning. Ovozli rejimda esa "Madina" uyg'onish so'zini ayting. Har ikki usul bir xil buyruq tahlili, suhbat oqimi va AI Director orqali ishlaydi; matn yozish uchun uyg'onish so'zi kerak emas. Javoblar HUD suhbat tarixida ko'rinadi va mavjud ovoz tizimi orqali ham aytiladi.\n\n## Ovoz va maxfiylik
 Mikrofon tinglashi Vosk orqali lokal bajariladi; tanilgan audio serverga yuborilmaydi. Tabiiy o'zbekcha MadinaNeural ovozini yaratish uchun javob matni Microsoft Edge TTS xizmatiga yuboriladi va audio kompyuterda ijro etiladi. Internet bo'lmasa, mavjud Windows SAPI ovozi zaxira sifatida ishlatiladi. Maxfiy yoki shaxsiy matnlarni bulutli TTS orqali ovozlashni xohlamasangiz, internet TTS'ni o'chirib, faqat lokal ovozdan foydalaning.
 
 ## Telegram orqali xabar yuborish
@@ -47,7 +47,7 @@ Madina kontaktlar ro'yxatini avtomatik o'qimaydi; chatni foydalanuvchi tanlaydi.
 
 ## Brauzerni ovoz bilan boshqarish
 
-Playwright Chromium brauzerini ko'rinadigan oyna sifatida ishga tushiradi. Brauzer profili `data/browser_profile` ichida saqlanadi, shuning uchun saytlarga kirish sessiyalari keyingi ishga tushirishda saqlanishi mumkin. Brauzerda foydalanuvchining o'zi login qiladi.
+Selenium Chrome brauzerini ko'rinadigan oyna sifatida ishga tushiradi. Brauzer profili `data/browser_profile` ichida saqlanadi, shuning uchun saytlarga kirish sessiyalari keyingi ishga tushirishda saqlanishi mumkin. Brauzerda foydalanuvchining o'zi login qiladi.
 
 Ovozli buyruqlar:
 - "Madina, brauzerni och" — Google bilan brauzerni ishga tushiradi.
