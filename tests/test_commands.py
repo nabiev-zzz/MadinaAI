@@ -22,6 +22,27 @@ class VoiceCommandTests(unittest.TestCase):
     def test_cancel_timer(self):
         self.assertEqual(parse_voice_command("taymerni bekor qil").name, "timer_cancel")
 
+    def test_clock_without_wake_word(self):
+        self.assertEqual(parse_voice_command("soat nechi boldi").name, "clock")
+
+    def test_battery(self):
+        self.assertEqual(parse_voice_command("batareya qancha").name, "battery")
+
+    def test_calculator(self):
+        command = parse_voice_command("hisobla 25 * 4")
+        self.assertEqual(command.name, "calculate")
+        self.assertEqual(command.argument, "25 * 4")
+
+    def test_open_github(self):
+        command = parse_voice_command("githubni och")
+        self.assertEqual(command.name, "open_website")
+        self.assertEqual(command.argument, "github")
+
+    def test_open_downloads(self):
+        command = parse_voice_command("yuklamalarni och")
+        self.assertEqual(command.name, "open_folder")
+        self.assertEqual(command.argument, "yuklamalar")
+
 
 if __name__ == "__main__":
     unittest.main()
