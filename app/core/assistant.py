@@ -466,10 +466,10 @@ class MadinaAssistant:
 
     def _handle_book_phrase(self, phrase: str) -> bool:
         value = normalize_command(phrase)
-        if self.book_reading and self.book_reading.get("stage") == "title":
+        if getattr(self, "book_reading", None) and self.book_reading.get("stage") == "title":
             self._load_book_for_reading(phrase.strip())
             return True
-        if self.book_reading:
+        if getattr(self, "book_reading", None):
             if value in {"davom et", "davom ettir", "keyingi qism", "oqishni davom et", "o'qishni davom et", "ha"}:
                 self._read_next_book_chunk()
                 return True
@@ -487,8 +487,8 @@ class MadinaAssistant:
 
         title = ""
         patterns = (
-            r"(.+?)\\s+kitob(?:ini|ni)?\\s+(?:o['ʻ’]?qib|oqib)\\s+ber",
-            r"(?:kitob(?:ni)?|asar(?:ni)?)\\s+(.+?)\\s+(?:o['ʻ’]?qib|oqib)\\s+ber",
+            r"(.+?)\s+kitob(?:ini|ni)?\s+(?:o['ʻ’]?qib|oqib)\s+ber",
+            r"(?:kitob(?:ni)?|asar(?:ni)?)\s+(.+?)\s+(?:o['ʻ’]?qib|oqib)\s+ber",
         )
         for pattern in patterns:
             match = re.search(pattern, phrase, re.IGNORECASE)
@@ -507,7 +507,7 @@ class MadinaAssistant:
         now = time.monotonic()
         # Ongoing Telegram/GitHub flows must keep accepting follow-up phrases,
         # including in lightweight tests where __init__ was intentionally skipped.
-        flow_active = bool(getattr(self, "telegram_flow", None) or getattr(self, "github_flow", None))
+        flow_active = bool(getattr(self, "telegram_flow", None) or getattr(self, "github_flow", None) or getattr(self, "book_reading", None))
         session_active = flow_active or now < getattr(self, "session_expires_at", 0.0)
         wake_word = getattr(getattr(self, "settings", None), "wake_word", "madina")
 
