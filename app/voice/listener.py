@@ -1,7 +1,4 @@
-"""Buffered offline Uzbek speech input using Vosk and sounddevice.
-
-Audio is processed locally. No recording is saved and no audio is sent online.
-"""
+"""Offline Uzbek speech input with a short, bounded microphone queue."""
 from __future__ import annotations
 
 import json
@@ -20,14 +17,12 @@ def contains_wake_word(text: str, wake_word: str = "madina") -> bool:
 
 
 class SpeechInput:
-    """Vosk listener with a separate audio callback and bounded buffer."""
-
     def __init__(
         self,
         model_path: str | Path,
         sample_rate: int = 16000,
-        blocksize: int = 1024,
-        buffer_blocks: int = 100,
+        blocksize: int = 4000,
+        buffer_blocks: int = 12,
     ) -> None:
         from vosk import Model
 
@@ -44,26 +39,26 @@ class SpeechInput:
         from vosk import KaldiRecognizer
 
         audio_queue: queue.Queue[bytes] = queue.Queue(maxsize=self.buffer_blocks)
-        overflow_reported = False
+        device_overflow = False
+        dropped_chunks = 0
 
         def audio_callback(indata, frames, time_info, status) -> None:
-            nonlocal overflow_reported
-            if status and not overflow_reported:
-                print(f"Mikrofon holati: {status}")
-                overflow_reported = True
+            nonlocal device_overflow, dropped_chunks
+            if status and getattr(status, "input_overflow", False):
+                device_overflow = True
             chunk = bytes(indata)
             try:
                 audio_queue.put_nowait(chunk)
             except queue.Full:
-                # Discard the oldest delayed audio instead of blocking PortAudio.
                 try:
                     audio_queue.get_nowait()
+                    dropped_chunks += 1
                 except queue.Empty:
                     pass
                 try:
                     audio_queue.put_nowait(chunk)
                 except queue.Full:
-                    pass
+                    dropped_chunks += 1
 
         recognizer = KaldiRecognizer(self._model, self.sample_rate)
         print("Mikrofon tinglayapti. To'xtatish uchun Ctrl+C bosing.")
@@ -72,20 +67,31 @@ class SpeechInput:
             blocksize=self.blocksize,
             dtype="int16",
             channels=1,
+            latency="high",
             callback=audio_callback,
         ):
             while True:
-                chunk = audio_queue.get()
+                try:
+                    chunk = audio_queue.get(timeout=1.0)
+                except queue.Empty:
+                    continue
+
+                if device_overflow:
+                    print("Ogohlantirish: mikrofon qurilmasi audio bo'lagini yo'qotdi.")
+                    device_overflow = False
+                if dropped_chunks:
+                    print(f"{dropped_chunks} ta kechikkan audio bo'lagi tashlab yuborildi.")
+                    dropped_chunks = 0
+
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
                     phrase = str(result.get("text", "")).strip()
                     if phrase:
-                        should_continue = on_text(phrase)
-                        # Ignore buffered audio captured while the assistant was speaking.
+                        keep_listening = on_text(phrase)
                         while True:
                             try:
                                 audio_queue.get_nowait()
                             except queue.Empty:
                                 break
-                        if should_continue is False:
+                        if keep_listening is False:
                             return
