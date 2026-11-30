@@ -39,31 +39,45 @@ def parse_voice_command(text: str) -> VoiceCommand:
             movie_query = ""
         return VoiceCommand("movie_search", argument=movie_query)
 
-    # Broad music intent: strip wake word and command wording, preserving only
-    # the requested artist/title. Let the assistant choose when no title is given.
-    music_request = re.sub(r"^madina[\s,:-]*", "", value)
-    if any(token in music_request for token in ("musiqa", "muzika", "qoshiq", "kuy", "ashula", "music")) and any(
-        token in music_request for token in ("qoy", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
+    # Broad music intent. Uzbek suffixes have several spoken/spelled variants:
+    # qo'shig'ini -> qoshigini, qo'shiqni -> qoshiqni after apostrophe normalization.
+    music_request = re.sub(r"^madina[\\s,:-]*", "", value)
+    music_nouns = ("musiqa", "muzika", "qoshiq", "qoshig", "kuy", "ashula", "music")
+    music_actions = ("qoy", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
+    if any(token in music_request for token in music_nouns) and any(
+        token in music_request for token in music_actions
     ):
         if any(marker in music_request for marker in ("ozing bilasan", "farqi yoq", "o zing tanla", "biror nima")):
             return VoiceCommand("music_play", argument="")
-        # Extract from the original-cased speech so artist/title capitalization survives.
-        music_query_source = re.sub(r"^madina[\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+
+        # Keep the requested artist/title, removing the action and Uzbek song suffix.
+        music_query_source = re.sub(r"^madina[\\s,:-]*", "", raw_value, flags=re.IGNORECASE)
         for char in ("'", "ʻ", "’", "`"):
             music_query_source = music_query_source.replace(char, "")
+        query = music_query_source.strip(" ,.!?")
         query = re.sub(
-            r"^(?:(?:musiqa|muzika|qoshiq|kuy|ashula|music)\s+)?"
-            r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\s*",
+            r"\\s+(?:qoyib\\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
+            r"topib\\s+ber|top|tanla|ijro\\s+et|youtube\\s+da\\s+qoy)$",
             "",
-            music_query_source,
+            query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
-        query = re.sub(r"^(?:musiqa|muzika|qoshiq|kuy|ashula|music)\s+", "", query, flags=re.IGNORECASE).strip(" ,.!?")
+        query = re.sub(
+            r"\\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
+            r"qoshig(?:ni|ini|i)?|kuy(?:ni)?|ashula(?:ni)?)$",
+            "",
+            query,
+            flags=re.IGNORECASE,
+        ).strip(" ,.!?")
+        query = re.sub(
+            r"^(?:menga\\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\\s+",
+            "",
+            query,
+            flags=re.IGNORECASE,
+        ).strip(" ,.!?")
         if normalize_command(query) in {"ozing bilasan", "farqi yoq", "o zing tanla", ""}:
             query = ""
         return VoiceCommand("music_play", argument=query)
-    if any(token in value for token in ("musiqani toxta", "musiqani toxtat", "musiqa toxta", "musiqa toxtat", "qoshiqni toxta", "qoshiqni toxtat")):
-        return VoiceCommand("music_stop")
     # Visible browser control commands.
     if value in {"brauzerni och", "brauzerni ishga tushir", "internetni och"}:
         return VoiceCommand("browser_open", argument="https://www.google.com")
