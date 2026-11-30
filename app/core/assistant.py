@@ -51,7 +51,7 @@ class MadinaAssistant:
         if command.name == "exit":
             self._say("Xayr. Tinglashni to'xtatdim.")
             return False
-        if command.name == "github_list":
+        elif command.name == "github_list":
             self._github_list()
         elif command.name == "github_info":
             self._github_info(command.argument)
@@ -61,7 +61,7 @@ class MadinaAssistant:
             self._github_read_file(command.argument)
         elif command.name == "github_edit_file":
             self._github_prepare_edit(command.argument)
-        if command.name == "greeting":
+        elif command.name == "greeting":
             self._say("Va alaykum assalom, azizim. Qalaysan? Nima yordam beray?")
         elif command.name == "clock":
             self.ui_event("panel", "clock")
