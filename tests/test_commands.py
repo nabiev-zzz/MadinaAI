@@ -36,6 +36,33 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "calculate")
         self.assertEqual(command.argument, "25 * 4")
 
+    def test_open_browser(self):
+        command = parse_voice_command("brauzerni och")
+        self.assertEqual(command.name, "browser_open")
+
+    def test_browser_search(self):
+        command = parse_voice_command("brauzerda qidir suniy intellekt")
+        self.assertEqual(command.name, "browser_search")
+        self.assertEqual(command.argument, "suniy intellekt")
+
+    def test_browser_navigate(self):
+        command = parse_voice_command("saytga kir https://example.com")
+        self.assertEqual(command.name, "browser_navigate")
+        self.assertEqual(command.argument, "https://example.com")
+
+    def test_browser_read_page(self):
+        self.assertEqual(parse_voice_command("sahifani oqib ber").name, "browser_read")
+
+    def test_browser_click_link(self):
+        command = parse_voice_command("havolani och Yangiliklar")
+        self.assertEqual(command.name, "browser_click_link")
+        self.assertEqual(command.argument, "Yangiliklar")
+
+    def test_browser_fill_field(self):
+        command = parse_voice_command("brauzerda maydon Ism ga Faxriyor yoz")
+        self.assertEqual(command.name, "browser_fill")
+        self.assertEqual(command.argument, "Ism|Faxriyor")
+
     def test_open_github(self):
         command = parse_voice_command("githubni och")
         self.assertEqual(command.name, "open_website")
