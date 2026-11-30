@@ -135,6 +135,21 @@ class MadinaAssistant:
             self._github_prepare_edit(command.argument)
         elif command.name in {"browser_open", "browser_navigate", "browser_search", "browser_read", "browser_click_link", "browser_fill"}:
             self._browser_action(command.name, command.argument)
+        elif command.name == "music_play":
+            try:
+                from app.computer.browser import browser_action
+                query = command.argument or "relaxing popular music mix"
+                self._say("Mayli, jonim. " + ("O'zim bir musiqa tanlayman." if not command.argument else f"{command.argument} musiqasini qidiryapman."))
+                result = browser_action("music_play", query)
+                self._say(result)
+            except Exception as exc:
+                self._say(f"YouTube'da musiqani ijro eta olmadim: {exc}")
+        elif command.name == "music_stop":
+            try:
+                from app.computer.browser import browser_action
+                self._say(browser_action("music_stop"))
+            except Exception as exc:
+                self._say(f"Musiqani to'xtata olmadim: {exc}")
         elif command.name == "greeting":
             self._say("Va alaykum assalom, azizim. Qalaysan? Nima yordam beray?")
         elif command.name == "clock":
