@@ -39,6 +39,20 @@ def parse_voice_command(text: str) -> VoiceCommand:
             movie_query = ""
         return VoiceCommand("movie_search", argument=movie_query)
 
+    # Browser and YouTube close commands.
+    if any(token in value for token in ("chromeni yop", "chromeni yop", "brauzerni yop", "brauzer oynasini yop")):
+        return VoiceCommand("browser_close")
+    if any(token in value for token in ("youtubni yop", "youtube ni yop", "youtube sahifasini yop", "youtubni berkit")):
+        return VoiceCommand("browser_close_tab")
+
+    # Music transport controls: resume/pause/stop can be spoken without repeating "musiqa".
+    if any(token in value for token in ("davom et", "davom ettir", "qayta boshla", "qayta qoy")):
+        return VoiceCommand("music_resume")
+    if any(token in value for token in ("musiqani toxtat", "muzikani toxtat", "qoshiqni toxtat", "qoshigni toxtat", "youtubeni toxtat", "pauza qil")):
+        return VoiceCommand("music_stop")
+    if value in {"toxtat", "toxta", "pauza"}:
+        return VoiceCommand("music_stop")
+
     # Music transport controls must be checked before music-play intent.
     if any(token in value for token in ("musiqa", "muzika", "qoshiq", "qoshig", "youtube")) and any(
         token in value for token in ("toxtat", "toxta", "pauza", "davom et")
