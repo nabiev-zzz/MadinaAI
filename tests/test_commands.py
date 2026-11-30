@@ -86,6 +86,11 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "github_edit_file")
         self.assertEqual(command.argument, "nabiev-zzz/MadinaAI|app/main.py|xatoni tuzat")
 
+    def test_github_open_repository(self):
+        command = parse_voice_command("github nabiev-zzz/MadinaAI ni och")
+        self.assertEqual(command.name, "github_open")
+        self.assertEqual(command.argument, "nabiev-zzz/MadinaAI")
+
 
 if __name__ == "__main__":
     unittest.main()
