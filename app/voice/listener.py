@@ -26,6 +26,15 @@ def correct_recognized_text(text: str) -> str:
         "git hub": "github",
         "pley rayt": "playwright",
         "play write": "playwright",
+        "musiqani qoyib ber": "musiqa qoyib ber",
+        "muzikani qoyib ber": "musiqa qoyib ber",
+        "qoshiqni qoyib ber": "qoshiq qoyib ber",
+        "qoshigini qoyib ber": "qoshiq qoyib ber",
+        "musiqani davom et": "davom et",
+        "muzikani davom et": "davom et",
+        "qoshiqni davom ettir": "davom et",
+        "yutubni yop": "youtube ni yop",
+        "yutubdan": "youtube dan",
     }
     result = text
     for spoken, canonical in corrections.items():
@@ -47,7 +56,7 @@ class SpeechInput:
         self,
         model_path: str | Path,
         sample_rate: int = 16000,
-        blocksize: int = 8000,
+        blocksize: int = 4000,
         buffer_blocks: int = 12,
     ) -> None:
         from vosk import Model, SetLogLevel
@@ -62,6 +71,30 @@ class SpeechInput:
         self.blocksize = blocksize
         self.buffer_blocks = buffer_blocks
         self._model = Model(str(self.model_path))
+
+    @staticmethod
+    def _choose_hypothesis(result: dict) -> str:
+        """Prefer a Vosk alternative that parses as a real MADINA command."""
+        from app.core.commands import parse_voice_command
+
+        primary = str(result.get("text", "")).strip()
+        candidates = [(primary, 1.0)] if primary else []
+        for item in result.get("alternatives") or []:
+            text = str(item.get("text", "")).strip()
+            if text:
+                try:
+                    confidence = float(item.get("confidence", 0.0))
+                except (TypeError, ValueError):
+                    confidence = 0.0
+                candidates.append((text, confidence))
+
+        ranked = []
+        for text, confidence in candidates:
+            corrected = correct_recognized_text(text)
+            command = parse_voice_command(corrected)
+            ranked.append((command.name != "unknown", confidence, len(corrected), corrected))
+        ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+        return ranked[0][3] if ranked else ""
 
     def listen(self, on_text: Callable[[str], bool | None]) -> None:
         import sounddevice as sd
@@ -91,6 +124,9 @@ class SpeechInput:
                     pass
 
         recognizer = KaldiRecognizer(self._model, self.sample_rate)
+        # Request several Vosk hypotheses so command intent can rescue a misheard phrase.
+        recognizer.SetMaxAlternatives(5)
+        recognizer.SetWords(True)
         print("Mikrofon tinglayapti. To'xtatish uchun Ctrl+C bosing.")
         with sd.RawInputStream(
             samplerate=self.sample_rate,
@@ -112,7 +148,7 @@ class SpeechInput:
 
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
-                    phrase = str(result.get("text", "")).strip()
+                    phrase = self._choose_hypothesis(result)
                     if phrase:
                         # Pause capture while Madina thinks/speaks so old audio
                         # cannot pile up and overflow the bounded queue.
