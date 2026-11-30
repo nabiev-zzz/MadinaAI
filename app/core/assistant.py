@@ -357,7 +357,7 @@ class MadinaAssistant:
                 return True
             self.ui_event("state", "awake")
             phrase = re.sub(
-                rf"\\b{re.escape(wake_word)}\\b",
+                rf"\b{re.escape(wake_word)}\b",
                 "",
                 phrase,
                 count=1,
@@ -371,7 +371,7 @@ class MadinaAssistant:
         else:
             # Any new utterance refreshes the inactivity countdown.
             phrase = re.sub(
-                rf"\\b{re.escape(wake_word)}\\b",
+                rf"\b{re.escape(wake_word)}\b",
                 "",
                 phrase,
                 count=1,
