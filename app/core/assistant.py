@@ -39,6 +39,10 @@ class MadinaAssistant:
                 print(f"Ovozli javob berilmadi: {type(exc).__name__}: {exc}")
         self.ui_event("state", "listening")
 
+    def notify_timer_finished(self) -> None:
+        """Speak when the dashboard timer reaches zero."""
+        self._say("Taymer vaqti tugadi.")
+
     def _execute(self, phrase: str) -> bool:
         command = parse_voice_command(phrase)
         now = datetime.now()
