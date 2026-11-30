@@ -13,6 +13,7 @@
 - [x] Microsoft Edge TTS orqali o'zbekcha MadinaNeural ayol ovozi; internet bo'lmasa Windows SAPI zaxirasi.
 - [x] Gemini asosiy AI va OpenRouter zaxira AI.
 - [x] Telegram Desktopni ovoz bilan ochish.
+- [x] Playwright orqali ko'rinadigan brauzer: sayt ochish, qidirish, sahifani o'qish, havolani ochish va maydonlarni to'ldirish.
 - [x] Kontakt chatini foydalanuvchi tanlaganidan keyin, ovozli tasdiq bilan Telegram xabari yuborish.
 - [ ] Dasturlar ichida murakkab real vazifalarni bajarish — keyingi bosqich.
 - [ ] Windows tizimiga kirganda avtomatik ishga tushish — keyingi bosqich.
@@ -24,6 +25,7 @@ Python 3.11+ tavsiya qilinadi. Python 3.15 hamda Windows x64 uchun miniaudio tay
 python -m venv .venv
 .venv\\Scripts\\Activate.ps1
 python -m pip install -r requirements.txt
+python -m playwright install chromium
 Copy-Item .env.example .env
 python main.py
 ```
@@ -42,6 +44,20 @@ Mikrofon tinglashi Vosk orqali lokal bajariladi; tanilgan audio serverga yuboril
 5. Faqat "ha yubor" deganingizdan keyin, Telegram oynasi faol bo'lsa, xabar yuboriladi. "bekor" deb istalgan bosqichda to'xtatish mumkin.
 
 Madina kontaktlar ro'yxatini avtomatik o'qimaydi; chatni foydalanuvchi tanlaydi. Xabar yuborish uchun `pyautogui`, `pyperclip` va `pygetwindow` paketlari `requirements.txt` orqali o'rnatiladi.
+
+## Brauzerni ovoz bilan boshqarish
+
+Playwright Chromium brauzerini ko'rinadigan oyna sifatida ishga tushiradi. Brauzer profili `data/browser_profile` ichida saqlanadi, shuning uchun saytlarga kirish sessiyalari keyingi ishga tushirishda saqlanishi mumkin. Brauzerda foydalanuvchining o'zi login qiladi.
+
+Ovozli buyruqlar:
+- "Madina, brauzerni och" — Google bilan brauzerni ishga tushiradi.
+- "Madina, saytga kir example.com" — manzilni ochadi.
+- "Madina, brauzerda qidir sun'iy intellekt" — Google'dan qidiradi.
+- "Madina, sahifani o'qib ber" — joriy sahifa matnini oladi va AI orqali tushuntiradi.
+- "Madina, havolani och Yangiliklar" — sahifadagi mos havolani ochadi.
+- "Madina, brauzerda maydon Ism ga Faxriyor yoz" — mos maydonni to'ldiradi, lekin formani yubormaydi.
+
+Madina hozircha parolni avtomatik kiritmaydi, formalarni yubormaydi, xarid/to'lov yoki akkaunt sozlamalarini tasdiqsiz bajarmaydi. Sahifadagi matn ishonchsiz tashqi kontent sifatida ko'riladi.
 
 ## GitHub boshqaruvi
 
