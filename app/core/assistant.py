@@ -77,6 +77,16 @@ class MadinaAssistant:
                     self.ui_event("state", "thinking")
                     return self._execute(remainder)
                 self._say("Eshitaman.")
+                return True
+
+            # Safe everyday commands can be spoken without the wake word.
+            # Unknown or potentially consequential requests still require "Madina".
+            direct_command = parse_voice_command(phrase)
+            if direct_command.name in {
+                "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide"
+            }:
+                self.ui_event("state", "thinking")
+                return self._execute(phrase)
             return True
 
         self.awaiting_command = False
