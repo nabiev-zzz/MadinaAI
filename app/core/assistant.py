@@ -145,6 +145,24 @@ class MadinaAssistant:
                 self._say(browser_action("music_stop"))
             except Exception as exc:
                 self._say(f"Musiqani to'xtata olmadim: {exc}")
+        elif command.name == "music_resume":
+            try:
+                from app.computer.browser import browser_action
+                self._say(browser_action("music_resume"))
+            except Exception as exc:
+                self._say(f"Musiqani davom ettira olmadim: {exc}")
+        elif command.name == "browser_close_tab":
+            try:
+                from app.computer.browser import browser_action
+                self._say(browser_action("browser_close_tab"))
+            except Exception as exc:
+                self._say(f"YouTube sahifasini yopa olmadim: {exc}")
+        elif command.name == "browser_close":
+            try:
+                from app.computer.browser import browser_action
+                self._say(browser_action("browser_close"))
+            except Exception as exc:
+                self._say(f"Chrome brauzerini yopa olmadim: {exc}")
         elif command.name == "greeting":
             self._say("Va alaykum assalom, azizim. Qalaysan? Nima yordam beray?")
         elif command.name == "clock":
