@@ -41,7 +41,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
 
     # Broad music intent. Uzbek suffixes have several spoken/spelled variants:
     # qo'shig'ini -> qoshigini, qo'shiqni -> qoshiqni after apostrophe normalization.
-    music_request = re.sub(r"^madina[\\s,:-]*", "", value)
+    music_request = re.sub(r"^madina[\s,:-]*", "", value)
     music_nouns = ("musiqa", "muzika", "qoshiq", "qoshig", "kuy", "ashula", "music")
     music_actions = ("qoy", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
     if any(token in music_request for token in music_nouns) and any(
@@ -51,26 +51,26 @@ def parse_voice_command(text: str) -> VoiceCommand:
             return VoiceCommand("music_play", argument="")
 
         # Keep the requested artist/title, removing the action and Uzbek song suffix.
-        music_query_source = re.sub(r"^madina[\\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+        music_query_source = re.sub(r"^madina[\s,:-]*", "", raw_value, flags=re.IGNORECASE)
         for char in ("'", "ʻ", "’", "`"):
             music_query_source = music_query_source.replace(char, "")
         query = music_query_source.strip(" ,.!?")
         query = re.sub(
-            r"\\s+(?:qoyib\\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
-            r"topib\\s+ber|top|tanla|ijro\\s+et|youtube\\s+da\\s+qoy)$",
+            r"\s+(?:qoyib\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
+            r"topib\s+ber|top|tanla|ijro\s+et|youtube\s+da\s+qoy)$",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"\\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
+            r"\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
             r"qoshig(?:ni|ini|i)?|kuy(?:ni)?|ashula(?:ni)?)$",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"^(?:menga\\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\\s+",
+            r"^(?:menga\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\s+",
             "",
             query,
             flags=re.IGNORECASE,
