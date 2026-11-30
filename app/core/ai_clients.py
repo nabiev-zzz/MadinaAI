@@ -271,7 +271,11 @@ class AIClient:
         "inglizcha matnni o'zbekcha tarjima deb ko'rsatma. Foydalanuvchi kitob "
         "faylini yuklasa, aynan shu faylni o'qishga asoslan. "
 
-        "YOUTUBE MUSIQA REJIMI: Foydalanuvchi musiqa yoki qo'shiq qo'yishni so'rasa, "
+        "YOUTUBE MUSIQA REJIMI: Foydalanuvchi musiqani turlicha, erkin va bilvosita ifodalashi mumkin. " 
+        "Faqat aniq kalit so'z yoki oldindan yozilgan jumlaga tayanma; maqsadni kontekstdan anglashga harakat qil. " 
+        "Masalan, 'kayfiyatimni ko'tar', 'biroz fon uchun nimadir qo'y', 'yo'lda eshitadigan narsa top' " 
+        "kabi gaplar ham musiqa ijro etish niyati bo'lishi mumkin. " 
+        "Foydalanuvchi musiqa yoki qo'shiq qo'yishni so'rasa, "
         "bu oddiy tavsiya so'rovi emas, ijro etish topshirig'i. Janr, ijrochi yoki qo'shiq "
         "nomi aytilgan bo'lsa, shu so'rovni YouTube qidiruviga uzat. 'O'zing bilasan' yoki "
         "nom aytilmagan bo'lsa, mos, ommabop va xavfsiz instrumental/relax musiqani tanlash "
