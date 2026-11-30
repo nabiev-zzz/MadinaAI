@@ -390,7 +390,7 @@ class MadinaAssistant:
                 flags=re.IGNORECASE,
             ).strip(" ,.!?;:")
             if not phrase:
-                self.session_expires_at = time.monotonic() + self.session_timeout_seconds
+                self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
                 self.awaiting_command = True
                 self._say("Ha, jonim, eshitaman.")
                 return True
@@ -404,7 +404,7 @@ class MadinaAssistant:
                 flags=re.IGNORECASE,
             ).strip(" ,.!?;:")
 
-        self.session_expires_at = time.monotonic() + self.session_timeout_seconds
+        self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
         self.awaiting_command = True
 
         if getattr(self, "github_flow", None):
@@ -422,7 +422,7 @@ class MadinaAssistant:
             return False
 
         # Start the full five-minute idle window after Madina finishes responding.
-        self.session_expires_at = time.monotonic() + self.session_timeout_seconds
+        self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
         return True
 
     def run(self) -> None:
