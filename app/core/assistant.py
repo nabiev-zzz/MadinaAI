@@ -139,7 +139,7 @@ class MadinaAssistant:
             return True
 
         if stage == "confirm":
-            if value not in {"ha yubor", "yubor", "ha", "tasdiqlayman", "jonat"}:
+            if value not in {"ha yubor", "tasdiqlayman", "jonat"}:
                 self._say("Yuborish uchun aniq 'ha yubor' deb ayt. Bekor qilish uchun 'bekor' de.")
                 return True
             from app.integrations.telegram_desktop import send_telegram_message
