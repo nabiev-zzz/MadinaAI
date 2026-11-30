@@ -1,7 +1,6 @@
 """Uzbek neural speech output with a local Windows SAPI fallback."""
 from __future__ import annotations
 
-import array
 import asyncio
 import os
 import tempfile
@@ -132,16 +131,7 @@ class SpeechOutput:
                 nchannels=1,
                 sample_rate=24000,
             )
-            samples = decoded.samples
-            if self.volume < 0.999:
-                samples = array.array(
-                    samples.typecode,
-                    (
-                        max(-32768, min(32767, round(sample * self.volume)))
-                        for sample in samples
-                    ),
-                )
-            sd.play(samples, samplerate=decoded.sample_rate, blocking=True)
+            sd.play(decoded.samples, samplerate=decoded.sample_rate, blocking=True)
         finally:
             try:
                 Path(path).unlink(missing_ok=True)
