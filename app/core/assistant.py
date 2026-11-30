@@ -303,7 +303,7 @@ class MadinaAssistant:
         return True
 
     def _handle_phrase(self, phrase: str) -> bool:
-        if self.github_flow:
+        if getattr(self, "github_flow", None):
             return self._handle_github_phrase(phrase)
         if self.telegram_flow:
             return self._handle_telegram_phrase(phrase)
