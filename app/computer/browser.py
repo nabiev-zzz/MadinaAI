@@ -85,7 +85,7 @@ class BrowserController:
             video_link = page.locator("ytd-video-renderer a#video-title").first
             video_link.wait_for(state="visible", timeout=15000)
             video_link.click(timeout=10000)
-            page.wait_for_url(re.compile(r"youtube\\.com/watch"), timeout=15000)
+            page.wait_for_url(re.compile(r"youtube\.com/watch"), timeout=15000)
             page.wait_for_timeout(2500)
             video = page.locator("video").first
             video.wait_for(state="attached", timeout=10000)
