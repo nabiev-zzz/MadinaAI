@@ -75,7 +75,7 @@ class MadinaAssistant:
         )
         if movie_context and open_request:
             prompt += (
-                "\\n\\nFoydalanuvchi oldin kino so‘ragan va hozir tavsiya etilganini ochishni so‘rayapti. "
+                "\n\nFoydalanuvchi oldin kino so‘ragan va hozir tavsiya etilganini ochishni so‘rayapti. "
                 "Javobingning birinchi qatorini aynan 'Film: FILMNING TO‘LIQ NOMI' shaklida yoz. "
                 "Keyin qisqa izoh ber. Suhbatdagi tavsiyangni tanla, boshqa filmni o‘ylab topma."
             )
@@ -98,7 +98,7 @@ class MadinaAssistant:
             try:
                 from app.computer.browser import browser_action
                 # Prefer the exact film title requested in the AI response format.
-                title_match = re.search(r"(?im)^\\s*Film\\s*:\\s*(.+)$", answer)
+                title_match = re.search(r"(?im)^\s*Film\s*:\s*(.+)$", answer)
                 search_query = title_match.group(1).strip() if title_match else re.split(
                     r"[.!?\n]", answer.strip(), maxsplit=1
                 )[0].strip()
