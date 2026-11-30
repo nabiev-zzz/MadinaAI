@@ -24,6 +24,8 @@ class MadinaDashboard:
         self.timer_end: float | None = None
         self.timer_done = False
         self.on_timer_finished = None
+        self._closing = False
+        self.root.protocol("WM_DELETE_WINDOW", self._close)
         self._build()
 
     def _build(self) -> None:
@@ -50,7 +52,26 @@ class MadinaDashboard:
     def handle_event(self, event: str, detail: str = "") -> None:
         self.events.put((event, detail))
 
+    def _close(self) -> None:
+        """Close the HUD without leaving scheduled Tk callbacks behind."""
+        if self._closing:
+            return
+        self._closing = True
+        try:
+            self.root.destroy()
+        except tk.TclError:
+            pass
+
     def _poll_events(self) -> None:
+        if self._closing:
+            return
+        try:
+            self._poll_events_inner()
+        except tk.TclError:
+            # The window may have been closed while a callback was pending.
+            self._closing = True
+
+    def _poll_events_inner(self) -> None:
         while True:
             try:
                 event, detail = self.events.get_nowait()
@@ -83,7 +104,11 @@ class MadinaDashboard:
                         name="madina-timer-announcement",
                     ).start()
         self._animate()
-        self.root.after(33, self._poll_events)
+        if not self._closing:
+            try:
+                self.root.after(50, self._poll_events)
+            except tk.TclError:
+                self._closing = True
 
     def _state_text(self) -> str:
         return {
@@ -214,5 +239,9 @@ class MadinaDashboard:
 
     def run(self, assistant_runner) -> None:
         threading.Thread(target=assistant_runner, daemon=True, name="madina-voice").start()
-        self.root.after(33, self._poll_events)
-        self.root.mainloop()
+        self.root.after(50, self._poll_events)
+        try:
+            self.root.mainloop()
+        except KeyboardInterrupt:
+            # Ctrl+C in the terminal is an intentional stop, not a Tk failure.
+            self._close()
