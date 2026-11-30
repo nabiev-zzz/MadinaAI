@@ -20,10 +20,29 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
     raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
+    # Explicit movie/film search, independent of previous conversation context.
+    movie_request = re.sub(r"^madina[\\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+    if any(token in value for token in ("kino", "film", "serial")) and any(
+        token in value for token in ("top", "qidir", "izla", "ochib ber")
+    ):
+        movie_query = re.sub(
+            r"\\s+(?:(?:kino|film|serial)(?:ni|ni)?\\s+)?(?:topib ber|top|qidirib ber|qidir|izlab ber|izla|ochib ber)$",
+            "",
+            movie_request,
+            flags=re.IGNORECASE,
+        ).strip(" ,.!?")
+        movie_query = re.sub(r"^(?:menga|iltimos)\\s+", "", movie_query, flags=re.IGNORECASE).strip()
+        if normalize_command(movie_query) in {
+            "", "kino", "film", "serial", "eng yaxshi kino", "yaxshi kino",
+            "birorta kino", "biror kino", "eng yaxshi film", "yaxshi film",
+        }:
+            movie_query = ""
+        return VoiceCommand("movie_search", argument=movie_query)
+
     # Broad music intent: strip wake word and command wording, preserving only
     # the requested artist/title. Let the assistant choose when no title is given.
     music_request = re.sub(r"^madina[\s,:-]*", "", value)
-    if any(token in music_request for token in ("musiqa", "qoshiq", "kuy", "ashula")) and any(
+    if any(token in music_request for token in ("musiqa", "muzika", "qoshiq", "kuy", "ashula", "music")) and any(
         token in music_request for token in ("qoy", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
     ):
         if any(marker in music_request for marker in ("ozing bilasan", "farqi yoq", "o zing tanla", "biror nima")):
