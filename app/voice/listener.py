@@ -95,7 +95,10 @@ class SpeechInput:
         for text, confidence in candidates:
             corrected = correct_recognized_text(text)
             command = parse_voice_command(corrected)
-            ranked.append((command.name != "unknown", confidence, len(corrected), corrected))
+            # Prefer a clear command, but do not let a tiny confidence difference
+            # outweigh a much stronger, actionable recognition.
+            actionable = command.name != "unknown"
+            ranked.append((actionable, confidence, -abs(len(corrected) - len(text)), corrected))
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
         return ranked[0][3] if ranked else ""
 
