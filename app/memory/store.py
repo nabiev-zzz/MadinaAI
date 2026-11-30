@@ -1,7 +1,9 @@
 """Local persistent conversation memory for MADINA AI."""
 from __future__ import annotations
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 class ConversationMemory:
     """Store recent dialogue locally in SQLite so follow-ups retain context."""
@@ -19,10 +21,16 @@ class ConversationMemory:
                 )
             """)
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        """Open a short-lived connection and always close it after the transaction."""
         connection = sqlite3.connect(self.database_path, timeout=10)
-        connection.execute("PRAGMA busy_timeout = 10000")
-        return connection
+        try:
+            connection.execute("PRAGMA busy_timeout = 10000")
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def add_message(self, role: str, content: str) -> None:
         if role not in {"user", "assistant"}:
