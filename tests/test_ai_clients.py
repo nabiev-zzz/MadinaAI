@@ -38,6 +38,12 @@ class AIClientTests(unittest.TestCase):
         self.assertEqual(answer, "Javob: openrouter")
         self.assertEqual(client.calls, ["gemini", "openrouter"])
 
+    def test_personality_is_warm_and_affectionate(self):
+        prompt = AIClient.SYSTEM_PROMPT.lower()
+        self.assertIn("virtual yori", prompt)
+        self.assertIn("jonim", prompt)
+        self.assertIn("mehribon", prompt)
+
     def test_only_two_providers_are_configured(self):
         client = AIClient(self.make_settings())
         self.assertEqual(
