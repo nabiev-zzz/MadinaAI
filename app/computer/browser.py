@@ -87,7 +87,7 @@ class BrowserController:
             for selector in (
                 "ytd-video-renderer a#video-title",
                 "a#video-title",
-                "ytd-video-renderer a[href*="/watch"]",
+                'ytd-video-renderer a[href*="/watch"]',
             ):
                 candidate = page.locator(selector).first
                 try:
@@ -102,7 +102,7 @@ class BrowserController:
                     "Rozilik yoki kirish oynasi chiqmaganini tekshiring."
                 )
             video_link.click(timeout=10000)
-            page.wait_for_url(re.compile(r"youtube\\.com/watch"), timeout=20000)
+            page.wait_for_url(re.compile(r"youtube\.com/watch"), timeout=20000)
             page.wait_for_timeout(3000)
             video = page.locator("video").first
             video.wait_for(state="attached", timeout=12000)
