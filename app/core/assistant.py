@@ -32,6 +32,7 @@ class MadinaAssistant:
         """Speak every user-facing response; the HUD follows the speech state."""
         if not message or not message.strip():
             return
+        self.ui_event("subtitle", message)
         self.ui_event("state", "speaking")
         print(f"Madina: {message}")
         if self.speech is None:
@@ -570,6 +571,8 @@ class MadinaAssistant:
 
         self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
         self.awaiting_command = True
+        if phrase.strip():
+            self.ui_event("heard", phrase.strip())
 
         if getattr(self, "github_flow", None):
             keep_listening = self._handle_github_phrase(phrase)
