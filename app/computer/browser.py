@@ -167,6 +167,9 @@ class BrowserController:
         if not videos:
             raise BrowserActionError("To'xtatish uchun YouTube videosi topilmadi.")
         driver.execute_script("arguments[0].pause()", videos[0])
+        WebDriverWait(driver, 5).until(
+            lambda d: d.execute_script("return arguments[0].paused", videos[0])
+        )
         return "YouTube musiqasini to'xtatdim."
 
     def resume_youtube_music(self) -> str:
@@ -194,6 +197,11 @@ class BrowserController:
         if not result or not result.get("ok"):
             reason = result.get("error", "video paused") if result else "no playback state"
             raise BrowserActionError("YouTube ijroni davom ettira olmadi: " + str(reason)[:180])
+        WebDriverWait(driver, 5).until(
+            lambda d: d.execute_script(
+                "const v=document.querySelector('video'); return !!v && !v.paused && v.readyState >= 2;"
+            )
+        )
         return "YouTube musiqasini davom ettirdim."
 
     def close_youtube_tab(self) -> str:
@@ -210,7 +218,7 @@ class BrowserController:
         return "YouTube sahifasini yopdim."
 
     def pause_play(self) -> str:
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         button = WebDriverWait(driver, self.wait_seconds).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, "button.ytp-play-button"))
         )
@@ -219,7 +227,7 @@ class BrowserController:
         return "Videoni to'xtatdim." if "pause" in label.lower() else "Videoni davom ettirdim."
 
     def next_video(self) -> str:
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         button = WebDriverWait(driver, self.wait_seconds).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, "a.ytp-next-button"))
         )
@@ -228,7 +236,7 @@ class BrowserController:
 
     def set_volume(self, percent: int) -> str:
         value = max(0, min(100, int(percent)))
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         driver.execute_script(
             "const v=document.querySelector('video'); if(v) v.volume=arguments[0];",
             value / 100,
@@ -236,7 +244,7 @@ class BrowserController:
         return f"Ovoz balandligi {value} foizga o'rnatildi."
 
     def unmute(self) -> str:
-        driver = self._ensure_driver()
+        driver = self._require_driver()
         driver.execute_script(
             "const v=document.querySelector('video'); if(v) v.muted=false;"
         )
