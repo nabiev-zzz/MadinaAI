@@ -49,6 +49,13 @@ class MadinaAssistant:
         elif command.name == "hide":
             self.ui_event("panel", "hide")
             self._say("Qo'shimcha oynani yashirdim.")
+        elif command.name in {"open_app", "open_folder", "web_search", "open_website", "calculate", "system_info", "battery"}:
+            from app.computer.actions import perform_local_action
+            try:
+                result = perform_local_action(command.name, command.argument)
+            except Exception as exc:
+                result = f"Amal bajarilmadi: {exc}"
+            self._say(result)
         elif command.name == "timer_start":
             self.ui_event("timer_start", str(command.seconds))
             minutes, seconds = divmod(command.seconds, 60)
@@ -83,7 +90,8 @@ class MadinaAssistant:
             # Unknown or potentially consequential requests still require "Madina".
             direct_command = parse_voice_command(phrase)
             if direct_command.name in {
-                "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide"
+                "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide",
+                "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website"
             }:
                 self.ui_event("state", "thinking")
                 return self._execute(phrase)
