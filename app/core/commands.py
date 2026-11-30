@@ -19,22 +19,23 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
+    raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
     if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
         return VoiceCommand("telegram_send_start")
     # GitHub voice commands: repository discovery, inspection and safe file editing.
     if value in {"github repolarim", "githubdagi repolarim", "github repositorylarim", "githubdagi repositorylarim"}:
         return VoiceCommand("github_list")
     if value.startswith("github "):
-        match = re.match(r"^github\s+(?:repozitoriy\s+|repo\s+)?([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:haqida|malumot(?:\s+ber)?)$", value)
+        match = re.match(r"^github\s+(?:repozitoriy\s+|repo\s+)?([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:haqida|malumot(?:\s+ber)?)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_info", argument=match.group(1))
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar(?:ini)?|fayl tuzilmasi|papkalar(?:ni)?)\s*(?:korsat|och)?$", value)
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar(?:ini)?|fayl tuzilmasi|papkalar(?:ni)?)\s*(?:ko'?rsat|och)?$", value)
         if match:
             return VoiceCommand("github_tree", argument=match.group(1))
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+(?:ni\s+)?(?:och|oqib ber)$", value)
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+(?:ni\s+)?(?:och|oqib ber)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_read_file", argument=f"{match.group(1)}|{match.group(2).strip()}")
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+ni\s+ozgartir\s+(.+)$", value)
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+ni\s+o'?zgartir\s+(.+)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_edit_file", argument=f"{match.group(1)}|{match.group(2).strip()}|{match.group(3).strip()}")
         match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+yangi fayl\s+(.+?)\s+yarat\s+(.+)$", value)
