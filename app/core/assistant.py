@@ -66,6 +66,29 @@ class MadinaAssistant:
             prompt = phrase
         answer = self.ai.ask(prompt)
         self.memory.add_message("assistant", answer)
+
+        # If the current turn asks to open a film recommended in this dialogue,
+        # show its recommendation/search in the visible Playwright browser.
+        dialogue_text = " ".join(
+            item.get("content", "") for item in history if item.get("role") == "user"
+        ).lower()
+        current = phrase.lower()
+        movie_context = any(word in dialogue_text for word in ("kino", "film", "serial"))
+        open_request = any(
+            word in current
+            for word in ("ochib ber", "ochib yubor", "chromeda och", "ekranda och", "ekranda korsat")
+        )
+        if movie_context and open_request and answer.strip():
+            try:
+                from app.computer.browser import browser_action
+                # The first sentence normally contains the recommended film title.
+                search_query = re.split(r"[.!?\\n]", answer.strip(), maxsplit=1)[0].strip()
+                search_query = re.sub(r"[*_#`]", "", search_query)[:180]
+                if search_query:
+                    browser_action("browser_search", search_query)
+                    answer += " Tavsiya qilgan filmimni brauzer oynasida ham ochdim."
+            except Exception as exc:
+                answer += f" Brauzerda ochishda muammo bo‘ldi: {exc}"
         return answer
 
     def notify_timer_finished(self) -> None:
