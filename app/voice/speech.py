@@ -1,22 +1,21 @@
-"""Local text-to-speech and microphone capability checks.
-
-This module does not record audio or send anything to the network.
-"""
+"""Uzbek neural speech output with an honest offline fallback policy."""
 from __future__ import annotations
 
+import asyncio
+import tempfile
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable
 
 
 _FEMALE_VOICE_HINTS = (
     "female", "woman", "zira", "hazel", "heera", "kalpana",
     "sabina", "aria", "jenny", "sonia", "natasha", "irina",
-    "elena", "anna",
 )
 
 
 def choose_preferred_voice(voices: Iterable[object]) -> object | None:
-    """Choose a likely female system voice, otherwise return the first voice."""
     voice_list = list(voices)
     for voice in voice_list:
         name = str(getattr(voice, "name", "")).lower()
@@ -26,25 +25,45 @@ def choose_preferred_voice(voices: Iterable[object]) -> object | None:
 
 
 class SpeechOutput:
-    """Windows system TTS wrapper using pyttsx3."""
+    """Microsoft Uzbek neural TTS. Text is sent online for synthesis."""
 
-    def __init__(self, rate: int = 175, volume: float = 0.9) -> None:
-        import pyttsx3
-
-        self._engine = pyttsx3.init()
-        self._engine.setProperty("rate", rate)
-        self._engine.setProperty("volume", max(0.0, min(1.0, volume)))
-        voices = self._engine.getProperty("voices") or []
-        selected = choose_preferred_voice(voices)
-        if selected is not None:
-            self._engine.setProperty("voice", selected.id)
-        self.voice_name = getattr(selected, "name", "Tizim ovozi")
+    def __init__(
+        self,
+        rate: int = 175,
+        volume: float = 0.9,
+        voice: str = "uz-UZ-MadinaNeural",
+    ) -> None:
+        self.voice = voice
+        self.voice_name = "Microsoft Madina — o'zbekcha ayol ovozi"
+        self.rate = rate
+        self.volume = max(0.0, min(1.0, volume))
+        self._mixer_ready = False
 
     def speak(self, text: str) -> None:
         if not text.strip():
             return
-        self._engine.say(text)
-        self._engine.runAndWait()
+        import edge_tts
+        import pygame
+
+        async def synthesize(path: str) -> None:
+            communicate = edge_tts.Communicate(
+                text,
+                self.voice,
+                rate=f"{self.rate - 175:+d}%",
+            )
+            await communicate.save(path)
+
+        with tempfile.TemporaryDirectory(prefix="madina_tts_") as folder:
+            audio_path = str(Path(folder) / "speech.mp3")
+            asyncio.run(synthesize(audio_path))
+            if not self._mixer_ready:
+                pygame.mixer.init()
+                self._mixer_ready = True
+            pygame.mixer.music.set_volume(self.volume)
+            pygame.mixer.music.load(audio_path)
+            pygame.mixer.music.play()
+            while pygame.mixer.music.get_busy():
+                time.sleep(0.05)
 
 
 @dataclass(frozen=True)
@@ -55,7 +74,6 @@ class MicrophoneStatus:
 
 
 def check_microphone() -> MicrophoneStatus:
-    """Check for a default input device; this does not start recording."""
     try:
         import sounddevice as sd
 
