@@ -11,11 +11,11 @@ from pathlib import Path
 
 
 _SECRET_PATTERNS = (
+    re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+"),
     re.compile(
         r"(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)"
         r"(\s*[:=]\s*)([^\s,;]+)"
     ),
-    re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+"),
 )
 
 
