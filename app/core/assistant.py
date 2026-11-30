@@ -2,6 +2,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from app.core.ai_clients import AIClient
 from app.core.commands import normalize_command, parse_voice_command
 from app.core.settings import PROJECT_ROOT, Settings
 from app.voice.listener import SpeechInput, contains_wake_word
@@ -13,6 +14,7 @@ class MadinaAssistant:
 
     def __init__(self, ui_event: Callable[[str, str], None] | None = None) -> None:
         self.settings = Settings.load()
+        self.ai = AIClient(self.settings)
         self.speech: SpeechOutput | None = None
         self.awaiting_command = False
         self.ui_event = ui_event or (lambda _event, _detail="": None)
@@ -69,7 +71,16 @@ class MadinaAssistant:
         elif command.name == "timer_help":
             self._say("Taymer uchun, masalan, besh daqiqalik taymer deying.")
         else:
-            self._say("Bu buyruq hali mavjud emas. Yangi vazifalarni bosqichma-bosqich o'rganaman.")
+            available = self.ai.configured_providers()
+            if available:
+                self._say("Savolingizni AI orqali tahlil qilyapman.")
+                self.ui_event("ai_provider", self.settings.ai_provider)
+                self._say(self.ai.ask(phrase))
+            else:
+                self._say(
+                    "Bu savol uchun AI kerak. Provayder kalitlarini .env fayliga "
+                    "xavfsiz kiritganingizdan keyin javob bera olaman."
+                )
         return True
 
     def _handle_phrase(self, phrase: str) -> bool:
@@ -86,8 +97,6 @@ class MadinaAssistant:
                 self._say("Eshitaman.")
                 return True
 
-            # Safe everyday commands can be spoken without the wake word.
-            # Unknown or potentially consequential requests still require "Madina".
             direct_command = parse_voice_command(phrase)
             if direct_command.name in {
                 "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide",
@@ -105,6 +114,7 @@ class MadinaAssistant:
         print("MADINA AI — ovozli yordamchi")
         print(f"Til: {self.settings.language}")
         print(f"Uyg'onish so'zi: {self.settings.wake_word}")
+        print("AI provayderlari: " + (", ".join(self.ai.configured_providers()) or "kalitlar sozlanmagan"))
         try:
             self.speech = SpeechOutput(rate=self.settings.tts_rate, volume=self.settings.tts_volume)
             print(f"Mahalliy ovoz: {self.speech.voice_name}")
