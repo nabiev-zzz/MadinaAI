@@ -45,18 +45,23 @@ class BrowserController:
             if self._context is None:
                 self.profile_dir.mkdir(parents=True, exist_ok=True)
                 self._playwright = sync_playwright().start()
+                # Use the user's installed Google Chrome, not a hidden/background browser.
+                # The dedicated MADINA profile keeps browser state separate from the
+                # user's everyday Chrome profile and avoids locking their open Chrome.
                 self._context = self._playwright.chromium.launch_persistent_context(
                     user_data_dir=str(self.profile_dir),
+                    channel="chrome",
                     headless=False,
                     viewport={"width": 1440, "height": 900},
+                    args=["--autoplay-policy=no-user-gesture-required"],
                 )
             self._page = self._context.pages[0] if self._context.pages else self._context.new_page()
             return self._page
         except Exception as exc:
             self.close()
             raise BrowserActionError(
-                "Brauzer ishga tushmadi. Playwright brauzerini o'rnatish kerak: "
-                "python -m playwright install chromium"
+                "Google Chrome ishga tushmadi. Kompyuterda Google Chrome o'rnatilganini "
+                "tekshiring. Texnik sabab: " + str(exc)[:240]
             ) from exc
 
     def open(self, url: str = "https://www.google.com") -> str:
@@ -108,18 +113,25 @@ class BrowserController:
             video.wait_for(state="attached", timeout=12000)
             state = video.evaluate("""async (v) => {
                 v.muted = false;
+                v.volume = 1;
                 if (v.paused) {
                     try { await v.play(); } catch (_) {}
                 }
-                return {paused: v.paused, ready: v.readyState, title: document.title};
+                await new Promise(resolve => setTimeout(resolve, 1200));
+                return {
+                    paused: v.paused,
+                    ready: v.readyState,
+                    title: document.title,
+                    error: v.error ? v.error.code : null
+                };
             }""")
             if state.get("paused"):
                 return "YouTube'da video ochildi, ammo ijro boshlanmadi. Sahifadagi Play tugmasini bosish kerak."
             return "YouTube'da musiqa ijro etilyapti: " + (state.get("title") or search)
         except Exception as exc:
             raise BrowserActionError(
-                "YouTube qidiruvi ochildi, lekin videoni avtomatik ijro etib bo'lmadi. "
-                "YouTube natijalaridan videoni qo'lda tanlash mumkin."
+                "YouTube'da video topish yoki ijro etishda xatolik yuz berdi: "
+                + str(exc)[:260]
             ) from exc
 
     def stop_youtube_music(self) -> str:
