@@ -40,9 +40,16 @@ def parse_voice_command(text: str) -> VoiceCommand:
         return VoiceCommand("movie_search", argument=movie_query)
 
     # Browser and YouTube close commands.
-    if any(token in value for token in ("chromeni yop", "chromeni yop", "brauzerni yop", "brauzer oynasini yop")):
+    if any(token in value for token in (
+        "chromeni yop", "chrome ni yop", "google chromeni yop",
+        "brauzerni yop", "brauzer oynasini yop", "chromeni berkit",
+        "chrome ni berkit", "brauzerni berkit",
+    )):
         return VoiceCommand("browser_close")
-    if any(token in value for token in ("youtubni yop", "youtube ni yop", "youtube sahifasini yop", "youtubni berkit")):
+    if any(token in value for token in (
+        "youtubni yop", "youtube ni yop", "youtube ni berkit",
+        "youtube sahifasini yop", "yutubni yop", "yutubni berkit",
+    )):
         return VoiceCommand("browser_close_tab")
 
     # Music transport controls: resume/pause/stop can be spoken without repeating "musiqa".
