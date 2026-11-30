@@ -2,13 +2,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from app.core.commands import normalize_command, parse_voice_command
 from app.core.settings import PROJECT_ROOT, Settings
 from app.voice.listener import SpeechInput, contains_wake_word
 from app.voice.speech import SpeechOutput, check_microphone
 
 
 class MadinaAssistant:
-    """Voice-first assistant with safe visual clock and calendar panels."""
+    """Voice-first assistant with a visual HUD and local utility commands."""
 
     def __init__(self, ui_event: Callable[[str, str], None] | None = None) -> None:
         self.settings = Settings.load()
@@ -17,46 +18,70 @@ class MadinaAssistant:
         self.ui_event = ui_event or (lambda _event, _detail="": None)
 
     def _say(self, message: str) -> None:
+        self.ui_event("state", "speaking")
         print(f"Madina: {message}")
         if self.speech is not None:
             try:
                 self.speech.speak(message)
             except Exception as exc:
                 print(f"Ovozli javob berilmadi: {exc}")
+        self.ui_event("state", "listening")
 
-    @staticmethod
-    def _normalize_command(phrase: str) -> str:
-        return " ".join(phrase.lower().strip().replace("'", "").replace("ʻ", "").replace("’", "").split())
+    def _execute(self, phrase: str) -> bool:
+        command = parse_voice_command(phrase)
+        now = datetime.now()
+        if command.name == "exit":
+            self._say("Xayr. Tinglashni to'xtatdim.")
+            return False
+        if command.name == "greeting":
+            self._say("Va alaykum assalom. Sizga qanday yordam beray?")
+        elif command.name == "clock":
+            self.ui_event("panel", "clock")
+            self._say(f"Hozir soat {now.hour:02d}:{now.minute:02d}.")
+        elif command.name == "date":
+            days = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
+            months = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
+            self.ui_event("panel", "date")
+            self._say(f"Bugun {now.day}-{months[now.month - 1]}, {now.year}-yil. {days[now.weekday()]} kuni.")
+        elif command.name == "calendar":
+            self.ui_event("panel", "calendar")
+            self._say(f"{now.year}-yil {now.month}-oy kalendarini ochdim.")
+        elif command.name == "hide":
+            self.ui_event("panel", "hide")
+            self._say("Qo'shimcha oynani yashirdim.")
+        elif command.name == "timer_start":
+            self.ui_event("timer_start", str(command.seconds))
+            minutes, seconds = divmod(command.seconds, 60)
+            if minutes:
+                self._say(f"{minutes} daqiqalik taymerni ishga tushirdim.")
+            else:
+                self._say(f"{seconds} soniyalik taymerni ishga tushirdim.")
+        elif command.name == "timer_cancel":
+            self.ui_event("timer_cancel", "")
+            self._say("Taymer bekor qilindi.")
+        elif command.name == "timer_help":
+            self._say("Taymer uchun, masalan, besh daqiqalik taymer deying.")
+        else:
+            self._say("Bu buyruq hali mavjud emas. Yangi vazifalarni bosqichma-bosqich o'rganaman.")
+        return True
 
     def _handle_phrase(self, phrase: str) -> bool:
         print(f"Siz: {phrase}")
-        normalized = self._normalize_command(phrase)
         if not self.awaiting_command:
             if contains_wake_word(phrase, self.settings.wake_word):
                 self.awaiting_command = True
+                self.ui_event("state", "awake")
+                remainder = normalize_command(phrase).replace(self.settings.wake_word, "", 1).strip()
+                if remainder:
+                    self.awaiting_command = False
+                    self.ui_event("state", "thinking")
+                    return self._execute(remainder)
                 self._say("Eshitaman.")
             return True
 
         self.awaiting_command = False
-        if normalized in {"toxta", "toxtat", "chiq", "yakunla", "xayr"}:
-            self._say("Xayr. Tinglashni to'xtatdim.")
-            return False
-        if normalized in {"salom", "assalomu alaykum"}:
-            self._say("Va alaykum assalom!")
-        elif any(p in normalized for p in ("soat nechi", "soat nechchi", "vaqtni ayt", "soatni korsat")):
-            now = datetime.now()
-            self.ui_event("clock", "")
-            self._say(f"Hozir soat {now.hour:02d}:{now.minute:02d}.")
-        elif any(p in normalized for p in ("kalendarni korsat", "kalendarni och", "kalendar")):
-            self.ui_event("calendar", "")
-            now = datetime.now()
-            self._say(f"{now.year}-yil, {now.month}-oy kalendarini ko'rsatdim.")
-        elif any(p in normalized for p in ("oynani yop", "ekranni tozala", "yashir")):
-            self.ui_event("hide", "")
-            self._say("Oynani yopdim.")
-        else:
-            self._say("Bu buyruq hali ulanmagan. Yangi imkoniyatlarni bosqichma-bosqich qo'shamiz.")
-        return True
+        self.ui_event("state", "thinking")
+        return self._execute(phrase)
 
     def run(self) -> None:
         print("MADINA AI — ovozli yordamchi")
@@ -75,7 +100,7 @@ class MadinaAssistant:
         if microphone.device_name:
             print(f"Mikrofon qurilmasi: {microphone.device_name}")
         if not microphone.available:
-            self.ui_event("status", "Mikrofon topilmadi")
+            self.ui_event("state", "error")
             return
 
         model_path = Path(self.settings.vosk_model_path)
@@ -83,17 +108,17 @@ class MadinaAssistant:
             model_path = PROJECT_ROOT / model_path
         if not model_path.is_dir():
             print(f"O'zbekcha nutq modeli topilmadi: {model_path}")
-            self.ui_event("status", "O'zbekcha nutq modeli topilmadi")
+            self.ui_event("state", "error")
             return
         try:
             speech_input = SpeechInput(model_path)
             self._say("Madina tayyor. Meni Madina deb chaqiring.")
-            self.ui_event("status", "Sizni tinglayapman")
+            self.ui_event("state", "listening")
             speech_input.listen(self._handle_phrase)
         except KeyboardInterrupt:
             print("Tinglash to'xtatildi.")
         except Exception as exc:
             print(f"Mikrofon tinglashda xatolik: {exc}")
-            self.ui_event("status", "Mikrofon xatosi")
+            self.ui_event("state", "error")
         finally:
-            self.ui_event("status", "Madina to'xtadi")
+            self.ui_event("state", "offline")
