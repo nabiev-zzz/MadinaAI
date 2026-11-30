@@ -14,6 +14,10 @@ class WakeWordTests(unittest.TestCase):
     def test_does_not_change_unrelated_words(self):
         self.assertEqual(correct_recognized_text("bugun havo yaxshi"), "bugun havo yaxshi")
 
+    def test_corrections_respect_word_boundaries(self):
+        self.assertEqual(correct_recognized_text("musiqani qoyib ber"), "musiqa qoyib ber")
+        self.assertEqual(correct_recognized_text("musiqani qoyib berdim"), "musiqani qoyib berdim")
+
     def test_corrects_common_uzbek_music_phrases(self):
         self.assertEqual(correct_recognized_text("musiqani qoyib ber"), "musiqa qoyib ber")
         self.assertEqual(correct_recognized_text("musiqani davom et"), "davom et")
