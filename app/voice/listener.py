@@ -78,8 +78,9 @@ class SpeechInput:
         from app.core.commands import parse_voice_command
 
         primary = str(result.get("text", "")).strip()
-        candidates = [(primary, 1.0)] if primary else []
-        for item in result.get("alternatives") or []:
+        alternatives = result.get("alternatives") or []
+        candidates = []
+        for item in alternatives:
             text = str(item.get("text", "")).strip()
             if text:
                 try:
@@ -87,6 +88,8 @@ class SpeechInput:
                 except (TypeError, ValueError):
                     confidence = 0.0
                 candidates.append((text, confidence))
+        if primary and not any(text.lower() == primary.lower() for text, _ in candidates):
+            candidates.append((primary, 0.0))
 
         ranked = []
         for text, confidence in candidates:
