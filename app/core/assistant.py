@@ -12,7 +12,6 @@ class MadinaAssistant:
         self.settings = Settings.load()
         self.speech: SpeechOutput | None = None
         self.awaiting_command = False
-        self.running = True
 
     def _say(self, message: str) -> None:
         print(f"Madina: {message}")
@@ -28,20 +27,21 @@ class MadinaAssistant:
             if contains_wake_word(phrase, self.settings.wake_word):
                 self.awaiting_command = True
                 self._say("Eshitaman. Qanday yordam beray?")
-            return
+            return True
 
         self.awaiting_command = False
-        normalized = phrase.lower().strip().replace("'", "")
+        normalized = phrase.lower().strip().replace("'", "").replace("ʻ", "")
         if normalized in {"toxta", "toxtat", "chiq", "yakunla", "xayr"}:
             self._say("Xayr. Madina tinglashni to'xtatdi.")
-            self.running = False
-        elif normalized in {"salom", "assalomu alaykum"}:
+            return False
+        if normalized in {"salom", "assalomu alaykum"}:
             self._say("Va alaykum assalom!")
         else:
             self._say(
                 "Gappingizni eshitdim, lekin bu buyruq hali bajarishga ulanmagan."
             )
             print("Tanishilgan matn:", phrase)
+        return True
 
     def run(self) -> None:
         print("MADINA AI — ovozli yordamchi")
@@ -80,8 +80,6 @@ class MadinaAssistant:
         self._say("Madina tayyor. Meni Madina deb chaqiring.")
         try:
             speech_input.listen(self._handle_phrase)
-            while self.running:
-                pass
         except KeyboardInterrupt:
             print("\nTinglash foydalanuvchi tomonidan to'xtatildi.")
         except Exception as exc:
