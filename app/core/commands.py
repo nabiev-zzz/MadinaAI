@@ -35,10 +35,10 @@ def parse_voice_command(text: str) -> VoiceCommand:
     if any(p in value for p in ("batareya", "zaryad qancha", "quvvat qancha")): return VoiceCommand("battery")
     if any(p in value for p in ("kompyuter haqida", "tizim malumoti", "noutbuk malumoti")): return VoiceCommand("system_info")
     if value.startswith(("hisobla ", "hisoblab ber ", "necha boladi ")):
-        expr=re.sub(r"^(hisobla|hisoblab ber|necha boladi)\\s+","",value)
+        expr=re.sub(r"^(hisobla|hisoblab ber|necha boladi)\s+","",value)
         return VoiceCommand("calculate", argument=expr)
     if value.startswith(("internetdan qidir ", "google da qidir ", "qidir ")):
-        return VoiceCommand("web_search", argument=re.sub(r"^(internetdan qidir|google da qidir|qidir)\\s+","",value))
+        return VoiceCommand("web_search", argument=re.sub(r"^(internetdan qidir|google da qidir|qidir)\s+","",value))
     for prefix in ("bloknotni och","notepadni och","kalkulyatorni och","kalkulyator och","fayl menejerini och","sozlamalarni och","paintni och","vazifalar menejerini och"):
         if value.startswith(prefix):
             key=prefix.replace("ni och","").replace("ni och","").replace(" och","")
