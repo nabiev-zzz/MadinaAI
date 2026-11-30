@@ -112,7 +112,7 @@ def _search_wikisource(title: str) -> Book | None:
             if not pages:
                 continue
             page = pages[0]
-            text = re.sub(r"\\n{3,}", "\\n\\n", str(page.get("extract", ""))).strip()
+            text = re.sub(r"\n{3,}", "\n\n", str(page.get("extract", ""))).strip()
             if len(text) < 500:
                 continue
             page_title = str(page.get("title") or match.get("title") or title)
