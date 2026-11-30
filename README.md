@@ -4,9 +4,9 @@
 
 ## Product decisions
 - Primary language: Uzbek (`uz`).
-- Voice: prefers a likely female-sounding installed Windows system voice; falls back to the default voice if none is identifiable.
+- Voice: Microsoft Uzbek neural female voice `uz-UZ-MadinaNeural` (requires internet; spoken text is sent to Microsoft for synthesis).
 - Interaction: voice-first; planned wake phrase is **“Madina”**.
-- Runtime: hybrid. Local speech output and safe local checks; cloud AI only when configured and online.
+- Runtime: hybrid. Offline Uzbek speech recognition; online Microsoft neural Uzbek speech output; cloud AI only when configured and online.
 - Platform: Windows first; Android integration later.
 
 ## Safety principles
@@ -18,13 +18,13 @@
 
 ## Development status
 - [x] Initial project scaffold.
-- [x] Local text-to-speech integration through the installed Windows system voice.
+- [x] Uzbek neural speech output using Microsoft's `uz-UZ-MadinaNeural` voice.
 - [x] Microphone input-device detection without recording.
-- [x] Vosk-based offline microphone listening and wake-word detection added (Windows verification pending).
+- [x] Vosk-based offline microphone listening with a callback queue to reduce buffer overflows (Windows verification pending).
 - [x] Basic voice replies and safe stop/salutation commands added.
 - [ ] AI conversation and permission-controlled computer actions.
 
-The Vosk listener now processes microphone audio locally and does not save recordings or send audio online. Wake-word accuracy, microphone compatibility, and Uzbek recognition must still be verified on the user's Windows computer. The current command set is intentionally limited to greeting and stopping; arbitrary computer actions are not enabled.
+The Vosk listener processes microphone audio locally and does not save recordings or send audio online. Neural speech output requires internet and sends the text being spoken to Microsoft's service. Wake-word accuracy, microphone compatibility, and Uzbek recognition must still be verified on the user's Windows computer. The current command set is intentionally limited to greeting and stopping; arbitrary computer actions are not enabled.
 
 ## Quick start
 Python 3.11+ is recommended.
