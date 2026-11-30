@@ -68,6 +68,13 @@ class MadinaDashboard:
                 self.timer_done = False
                 if self.panel == "timer":
                     self.panel = "home"
+            elif event == "timer_finished":
+                self.state = "awake"
+                try:
+                    import winsound
+                    winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                except Exception:
+                    pass
         self._animate()
         self.root.after(33, self._poll_events)
 
@@ -157,7 +164,7 @@ class MadinaDashboard:
             now = datetime.now()
             self.canvas.create_text(x+117, y+78, text=now.strftime("%d"),
                                     fill="#e2f4ff", font=("Segoe UI", 42, "bold"), tags="dynamic")
-            self.canvas.create_text(x+117, y+125, text=now.strftime("%B %Y"),
+            self.canvas.create_text(x+117, y+125, text=f"{months_uz[now.month - 1]} {now.year}",
                                     fill="#86b4e2", font=("Segoe UI", 12), tags="dynamic")
         elif self.panel == "calendar":
             self._card(x, y, 235, 285, "MONTH CALENDAR")
