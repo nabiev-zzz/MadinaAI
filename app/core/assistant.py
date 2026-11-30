@@ -278,7 +278,12 @@ class MadinaAssistant:
             if draft.startswith("Hozir AI xizmatiga ulan") or draft.startswith("AI provayder kalitlari sozlanmagan"):
                 self._say(draft)
                 return
-            draft = draft.replace(chr(96) * 3 + "python", "").replace(chr(96) * 3, "").strip()
+            fence = chr(96) * 3
+            if draft.startswith(fence) and "\n" in draft:
+                draft = draft.split("\n", 1)[1]
+            if draft.endswith(fence):
+                draft = draft[:-3]
+            draft = draft.strip()
             if not draft or len(draft) < 10 or draft == file_data["content"]:
                 self._say("AI yangi va to'liq tahrir tayyorlay olmadi. GitHub fayliga tegmadim.")
                 return
