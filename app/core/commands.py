@@ -22,6 +22,25 @@ def parse_voice_command(text: str) -> VoiceCommand:
     raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
     if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
         return VoiceCommand("telegram_send_start")
+    # Visible browser control commands.
+    if value in {"brauzerni och", "brauzerni ishga tushir", "internetni och"}:
+        return VoiceCommand("browser_open", argument="https://www.google.com")
+    if value in {"sahifani oqib ber", "saytni oqib ber", "joriy sahifani oqi", "sahifa matnini oqi"}:
+        return VoiceCommand("browser_read")
+    if value.startswith(("brauzerda qidir ", "google dan qidir ", "google orqali qidir ")):
+        query = re.sub(r"^(brauzerda qidir|google dan qidir|google orqali qidir)\\s+", "", value)
+        return VoiceCommand("browser_search", argument=query)
+    if value.startswith(("saytga kir ", "brauzerda och ", "saytni och ")):
+        target = re.sub(r"^(saytga kir|brauzerda och|saytni och)\\s+", "", raw_value, flags=re.IGNORECASE)
+        return VoiceCommand("browser_navigate", argument=target.strip())
+    if value.startswith(("havolani och ", "brauzerda havolani och ")):
+        target = re.sub(r"^(brauzerda havolani och|havolani och)\\s+", "", raw_value, flags=re.IGNORECASE)
+        return VoiceCommand("browser_click_link", argument=target.strip())
+    if value.startswith("brauzerda maydon "):
+        match = re.match(r"^brauzerda maydon (.+?) ga (.+?) yoz$", raw_value, re.IGNORECASE)
+        if match:
+            return VoiceCommand("browser_fill", argument=f"{match.group(1).strip()}|{match.group(2).strip()}")
+
     # GitHub voice commands: repository discovery, inspection and safe file editing.
     if value in {"github repolarim", "githubdagi repolarim", "github repositorylarim", "githubdagi repositorylarim", "github repolarimni korsat", "github repositorylarimni korsat"}:
         return VoiceCommand("github_list")
