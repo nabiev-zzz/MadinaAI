@@ -136,14 +136,7 @@ class MadinaAssistant:
         elif command.name in {"browser_open", "browser_navigate", "browser_search", "browser_read", "browser_click_link", "browser_fill"}:
             self._browser_action(command.name, command.argument)
         elif command.name == "music_play":
-            try:
-                from app.computer.browser import browser_action
-                query = command.argument or "relaxing popular music mix"
-                self._say("Mayli, jonim. " + ("O'zim bir musiqa tanlayman." if not command.argument else f"{command.argument} musiqasini qidiryapman."))
-                result = browser_action("music_play", query)
-                self._say(result)
-            except Exception as exc:
-                self._say(f"YouTube'da musiqani ijro eta olmadim: {exc}")
+            self._handle_music_request(command.argument or phrase)
         elif command.name == "music_stop":
             try:
                 from app.computer.browser import browser_action
@@ -215,6 +208,28 @@ class MadinaAssistant:
                     "xavfsiz kiritganingizdan keyin javob bera olaman."
                 )
         return True
+
+    def _handle_music_request(self, phrase: str) -> None:
+        """Resolve natural-language music requests to a YouTube search and playback."""
+        try:
+            self._say("Tushundim, jonim. Qanday musiqa mos kelishini aniqlayapman.")
+            prompt = (
+                "Sen musiqa so'rovlarini YouTube qidiruviga aylantiradigan intent resolver-san. "
+                "Foydalanuvchi gapidan faqat qidiruv so'rovini chiqar. Janr, til, ijrochi, qo'shiq, "
+                "kayfiyat, vaziyat va davrni saqla. 'O'zing bilasan', 'biror narsa qo'y', "
+                "'meni hayratda qoldir' kabi erkin so'rovlarda mos, ommabop, xavfsiz musiqa tanla. "
+                "Savol berish shart bo'lmasa, savol berma. Faqat YouTube qidiruviga mos qisqa "
+                "so'rovni qaytar; izoh, salomlashish yoki markdown yozma. "
+                "Foydalanuvchi so'rovi: " + phrase
+            )
+            query = self.ai.ask(prompt).strip().strip('"').strip("'")
+            if not query or len(query) > 220:
+                query = "popular relaxing music mix"
+            from app.computer.browser import browser_action
+            result = browser_action("music_play", query)
+            self._say(result)
+        except Exception as exc:
+            self._say(f"Musiqani YouTube'da ochib ijro eta olmadim: {exc}")
 
     def _handle_telegram_phrase(self, phrase: str) -> bool:
         """Advance the Telegram compose flow; sending always needs explicit approval."""
