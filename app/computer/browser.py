@@ -82,13 +82,30 @@ class BrowserController:
         target = "https://www.youtube.com/results?search_query=" + quote(search)
         page.goto(target, wait_until="domcontentloaded", timeout=30000)
         try:
-            video_link = page.locator("ytd-video-renderer a#video-title").first
-            video_link.wait_for(state="visible", timeout=15000)
+            # YouTube changes result-card markup; try several selectors.
+            video_link = None
+            for selector in (
+                "ytd-video-renderer a#video-title",
+                "a#video-title",
+                "ytd-video-renderer a[href*="/watch"]",
+            ):
+                candidate = page.locator(selector).first
+                try:
+                    candidate.wait_for(state="visible", timeout=5000)
+                    video_link = candidate
+                    break
+                except Exception:
+                    continue
+            if video_link is None:
+                raise BrowserActionError(
+                    "YouTube qidiruv natijasida video havolasi topilmadi. "
+                    "Rozilik yoki kirish oynasi chiqmaganini tekshiring."
+                )
             video_link.click(timeout=10000)
-            page.wait_for_url(re.compile(r"youtube\.com/watch"), timeout=15000)
-            page.wait_for_timeout(2500)
+            page.wait_for_url(re.compile(r"youtube\\.com/watch"), timeout=20000)
+            page.wait_for_timeout(3000)
             video = page.locator("video").first
-            video.wait_for(state="attached", timeout=10000)
+            video.wait_for(state="attached", timeout=12000)
             state = video.evaluate("""async (v) => {
                 v.muted = false;
                 if (v.paused) {
