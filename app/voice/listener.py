@@ -13,6 +13,31 @@ def normalize_text(text: str) -> str:
     return " ".join(re.findall(r"[\w']+", text.lower(), flags=re.UNICODE))
 
 
+def correct_recognized_text(text: str) -> str:
+    """Correct a small, explicit Uzbek/English tech-word vocabulary after Vosk."""
+    corrections = {
+        "reda retud": "repository",
+        "reda ret": "repository",
+        "repozitori": "repository",
+        "repozitoriy": "repository",
+        "repozitory": "repository",
+        "repa retory": "repository",
+        "git hab": "github",
+        "git hub": "github",
+        "pley rayt": "playwright",
+        "play write": "playwright",
+    }
+    result = text
+    for spoken, canonical in corrections.items():
+        result = re.sub(
+            rf"(?<!\\w){re.escape(spoken)}(?!\\w)",
+            canonical,
+            result,
+            flags=re.IGNORECASE,
+        )
+    return result
+
+
 def contains_wake_word(text: str, wake_word: str = "madina") -> bool:
     return wake_word.strip().lower() in normalize_text(text).split()
 
@@ -95,7 +120,7 @@ class SpeechInput:
                                     audio_queue.get_nowait()
                                 except queue.Empty:
                                     break
-                            keep_listening = on_text(phrase)
+                            keep_listening = on_text(correct_recognized_text(phrase))
                         finally:
                             while True:
                                 try:
