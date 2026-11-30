@@ -20,10 +20,10 @@
 - [x] Initial project scaffold.
 - [x] Local text-to-speech integration through the installed Windows system voice.
 - [x] Microphone input-device detection without recording.
-- [ ] Verified Uzbek speech-to-text model and wake-word listening.
-- [ ] Voice command routing and permission-controlled computer actions.
+- [x] Vosk-based offline microphone listening and wake-word detection added (Windows verification pending).
+- [x] Basic voice replies and safe stop/salutation commands added.\n- [ ] AI conversation and permission-controlled computer actions.
 
-The speech output and microphone check have been added to the code, but have not yet been run on the user's Windows computer. Device and voice availability must be verified there.
+The Vosk listener now processes microphone audio locally and does not save recordings or send audio online. Wake-word accuracy, microphone compatibility, and Uzbek recognition must still be verified on the user's Windows computer. The current command set is intentionally limited to greeting and stopping; arbitrary computer actions are not enabled.
 
 ## Quick start
 Python 3.11+ is recommended.
