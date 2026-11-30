@@ -87,10 +87,10 @@ def _search_wikisource(title: str) -> Book | None:
         matches = search_data.get("query", {}).get("search", [])
         if not matches:
             return None
-        normalized = re.sub(r"[^a-z0-9а-яёғқҳў]+", " ", title.casefold()).strip()
+        normalized = re.sub(r"[\W_]+", " ", title.casefold()).strip()
         matches.sort(
             key=lambda item: (
-                re.sub(r"[^a-z0-9а-яёғқҳў]+", " ", str(item.get("title", "")).casefold()).strip()
+                re.sub(r"[\W_]+", " ", str(item.get("title", "")).casefold()).strip()
                 != normalized
             )
         )
@@ -149,11 +149,11 @@ def search_book(title: str) -> Book:
             "o'qiladigan matn topilmadi. Muallifini yoki nomini boshqacha aytib ko'ring."
         )
 
-    normalized = re.sub(r"[^a-z0-9]+", " ", query.lower()).strip()
+    normalized = re.sub(r"[\W_]+", " ", query.lower()).strip()
     ranked = []
     for item in results:
         item_title = str(item.get("title", "")).strip()
-        candidate = re.sub(r"[^a-z0-9]+", " ", item_title.lower()).strip()
+        candidate = re.sub(r"[\W_]+", " ", item_title.lower()).strip()
         exact = candidate == normalized
         starts = candidate.startswith(normalized) or normalized in candidate
         ranked.append((2 if exact else 1 if starts else 0, item))
