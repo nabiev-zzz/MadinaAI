@@ -64,6 +64,22 @@ class MadinaAssistant:
             )
         else:
             prompt = phrase
+        dialogue_text = " ".join(
+            item.get("content", "") for item in history if item.get("role") == "user"
+        ).lower()
+        current = phrase.lower()
+        movie_context = any(word in dialogue_text for word in ("kino", "film", "serial"))
+        open_request = any(
+            word in current
+            for word in ("ochib ber", "ochib yubor", "chromeda och", "ekranda och", "ekranda korsat")
+        )
+        if movie_context and open_request:
+            prompt += (
+                "\\n\\nFoydalanuvchi oldin kino so‘ragan va hozir tavsiya etilganini ochishni so‘rayapti. "
+                "Javobingning birinchi qatorini aynan 'Film: FILMNING TO‘LIQ NOMI' shaklida yoz. "
+                "Keyin qisqa izoh ber. Suhbatdagi tavsiyangni tanla, boshqa filmni o‘ylab topma."
+            )
+
         answer = self.ai.ask(prompt)
         self.memory.add_message("assistant", answer)
 
@@ -81,8 +97,11 @@ class MadinaAssistant:
         if movie_context and open_request and answer.strip():
             try:
                 from app.computer.browser import browser_action
-                # The first sentence normally contains the recommended film title.
-                search_query = re.split(r"[.!?\\n]", answer.strip(), maxsplit=1)[0].strip()
+                # Prefer the exact film title requested in the AI response format.
+                title_match = re.search(r"(?im)^\\s*Film\\s*:\\s*(.+)$", answer)
+                search_query = title_match.group(1).strip() if title_match else re.split(
+                    r"[.!?\n]", answer.strip(), maxsplit=1
+                )[0].strip()
                 search_query = re.sub(r"[*_#`]", "", search_query)[:180]
                 if search_query:
                     browser_action("browser_search", search_query)
