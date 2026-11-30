@@ -1,15 +1,13 @@
-"""Small, deterministic Uzbek voice-command parser."""
+"""Uzbek voice-command parser for MADINA AI."""
 from __future__ import annotations
-
 import re
 from dataclasses import dataclass
-
 
 @dataclass(frozen=True)
 class VoiceCommand:
     name: str
     seconds: int = 0
-
+    argument: str = ""
 
 def normalize_command(text: str) -> str:
     text = text.lower().strip()
@@ -17,39 +15,38 @@ def normalize_command(text: str) -> str:
         text = text.replace(char, "")
     return " ".join(text.split())
 
-
-_NUMBER_WORDS = {
-    "bir": 1, "ikki": 2, "uch": 3, "tort": 4, "besh": 5,
-    "olti": 6, "yetti": 7, "sakkiz": 8, "toqqiz": 9, "on": 10,
-}
-
+_NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"sakkiz":8,"toqqiz":9,"on":10}
 
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
-    if any(p in value for p in ("soat nechi", "soat nechchi", "vaqtni ayt", "soatni korsat")):
+    if any(p in value for p in ("soat nechi", "soat nechchi", "soat nechi boldi", "vaqtni ayt", "soatni korsat")):
         return VoiceCommand("clock")
-    if any(p in value for p in ("kalendar", "oylik jadval")):
-        return VoiceCommand("calendar")
-    if any(p in value for p in ("bugun sana", "bugungi sana", "qaysi kun", "hafta kuni")):
-        return VoiceCommand("date")
-    if any(p in value for p in ("oynani yop", "ekranni tozala", "panelni yashir", "yashir")):
-        return VoiceCommand("hide")
-    if any(p in value for p in ("taymerni bekor", "taymerni toxta", "taymerni toxtat")):
-        return VoiceCommand("timer_cancel")
+    if any(p in value for p in ("kalendar", "oylik jadval")): return VoiceCommand("calendar")
+    if any(p in value for p in ("bugun sana", "bugungi sana", "qaysi kun", "hafta kuni")): return VoiceCommand("date")
+    if any(p in value for p in ("oynani yop", "ekranni tozala", "panelni yashir", "yashir")): return VoiceCommand("hide")
+    if any(p in value for p in ("taymerni bekor", "taymerni toxta", "taymerni toxtat")): return VoiceCommand("timer_cancel")
     if "taymer" in value or "minutdan keyin eslat" in value:
-        number_match = re.search(r"\b(\d{1,3})\b", value)
-        amount = int(number_match.group(1)) if number_match else 0
-        if amount == 0:
-            for word, number in _NUMBER_WORDS.items():
-                if re.search(rf"\b{word}\b", value):
-                    amount = number
-                    break
-        if amount > 0:
-            seconds = amount * (60 if "daqiqa" in value or "minut" in value else 1)
-            return VoiceCommand("timer_start", seconds)
+        m=re.search(r"\b(\d{1,3})\b",value); amount=int(m.group(1)) if m else 0
+        if not amount:
+            for word,num in _NUMBER_WORDS.items():
+                if re.search(rf"\b{word}\b",value): amount=num; break
+        if amount>0: return VoiceCommand("timer_start", amount*(60 if "daqiqa" in value or "minut" in value else 1))
         return VoiceCommand("timer_help")
-    if value in {"salom", "assalomu alaykum"}:
-        return VoiceCommand("greeting")
-    if value in {"toxta", "toxtat", "chiq", "yakunla", "xayr"}:
-        return VoiceCommand("exit")
+    if any(p in value for p in ("batareya", "zaryad qancha", "quvvat qancha")): return VoiceCommand("battery")
+    if any(p in value for p in ("kompyuter haqida", "tizim malumoti", "noutbuk malumoti")): return VoiceCommand("system_info")
+    if value.startswith(("hisobla ", "hisoblab ber ", "necha boladi ")):
+        expr=re.sub(r"^(hisobla|hisoblab ber|necha boladi)\\s+","",value)
+        return VoiceCommand("calculate", argument=expr)
+    if value.startswith(("internetdan qidir ", "google da qidir ", "qidir ")):
+        return VoiceCommand("web_search", argument=re.sub(r"^(internetdan qidir|google da qidir|qidir)\\s+","",value))
+    for prefix in ("bloknotni och","notepadni och","kalkulyatorni och","kalkulyator och","fayl menejerini och","sozlamalarni och","paintni och","vazifalar menejerini och"):
+        if value.startswith(prefix):
+            key=prefix.replace("ni och","").replace("ni och","").replace(" och","")
+            return VoiceCommand("open_app", argument={"bloknot":"bloknot","notepad":"notepad","kalkulyator":"kalkulyator","fayl menejeri":"fayl menejeri","sozlamalar":"sozlamalar","paint":"paint","vazifalar menejeri":"vazifalar menejeri"}.get(key,key))
+    for name in ("ish stoli","yuklamalar","hujjatlar","rasmlar"):
+        if f"{name}ni och" in value or f"{name}ni korsat" in value: return VoiceCommand("open_folder", argument=name)
+    for site in ("youtube","google","github","telegram","railway"):
+        if f"{site}ni och" in value or f"{site} saytini och" in value: return VoiceCommand("open_website", argument=site)
+    if value in {"salom","assalomu alaykum"}: return VoiceCommand("greeting")
+    if value in {"toxta","toxtat","chiq","yakunla","xayr"}: return VoiceCommand("exit")
     return VoiceCommand("unknown")
