@@ -64,6 +64,28 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "open_folder")
         self.assertEqual(command.argument, "yuklamalar")
 
+    def test_github_list_repositories(self):
+        self.assertEqual(parse_voice_command("github repolarim").name, "github_list")
+
+    def test_github_repository_info(self):
+        command = parse_voice_command("github nabiev-zzz/MadinaAI haqida")
+        self.assertEqual(command.name, "github_info")
+        self.assertEqual(command.argument, "nabiev-zzz/MadinaAI")
+
+    def test_github_repository_tree(self):
+        command = parse_voice_command("github nabiev-zzz/MadinaAI fayllarini ko'rsat")
+        self.assertEqual(command.name, "github_tree")
+
+    def test_github_read_file(self):
+        command = parse_voice_command("github nabiev-zzz/MadinaAI fayl README.md ni och")
+        self.assertEqual(command.name, "github_read_file")
+        self.assertEqual(command.argument, "nabiev-zzz/MadinaAI|README.md")
+
+    def test_github_edit_file(self):
+        command = parse_voice_command("github nabiev-zzz/MadinaAI fayl app/main.py ni o'zgartir xatoni tuzat")
+        self.assertEqual(command.name, "github_edit_file")
+        self.assertEqual(command.argument, "nabiev-zzz/MadinaAI|app/main.py|xatoni tuzat")
+
 
 if __name__ == "__main__":
     unittest.main()
