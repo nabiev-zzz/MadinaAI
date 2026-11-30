@@ -136,7 +136,12 @@ def search_book(title: str) -> Book:
     url = API_URL + "?" + urllib.parse.urlencode({"search": query})
     try:
         payload = json.loads(_request(url, 2 * 1024 * 1024).decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (BookReaderError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        wikisource_book = _search_wikisource(query)
+        if wikisource_book:
+            return wikisource_book
+        if isinstance(exc, BookReaderError):
+            raise
         raise BookReaderError("Kitob katalogidan tushunarli javob olinmadi.") from exc
 
     results = payload.get("results", [])
