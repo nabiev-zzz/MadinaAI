@@ -59,34 +59,34 @@ def parse_voice_command(text: str) -> VoiceCommand:
             return VoiceCommand("music_play", argument="")
 
         # Strip the command phrase even when it appears before the requested title.
-        music_query_source = re.sub(r"^madina[\\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+        music_query_source = re.sub(r"^madina[\s,:-]*", "", raw_value, flags=re.IGNORECASE)
         for char in ("'", "ʻ", "’", "`"):
             music_query_source = music_query_source.replace(char, "")
         query = music_query_source.strip(" ,.!?")
         query = re.sub(
-            r"^(?:(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)(?:ni|ni)?\\s+)?"
-            r"(?:qoyib\\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
-            r"topib\\s+ber|top|tanla|ijro\\s+et|youtube\\s+da\\s+qoy)\\s*",
+            r"^(?:(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)(?:ni|ni)?\s+)?"
+            r"(?:qoyib\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
+            r"topib\s+ber|top|tanla|ijro\s+et|youtube\s+da\s+qoy)\s*",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"\\s+(?:qoyib\\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
-            r"topib\\s+ber|top|tanla|ijro\\s+et|youtube\\s+da\\s+qoy)$",
+            r"\s+(?:qoyib\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
+            r"topib\s+ber|top|tanla|ijro\s+et|youtube\s+da\s+qoy)$",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"\\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
+            r"\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
             r"qoshig(?:ni|ini|i)?|kuy(?:ni)?|ashula(?:ni)?)$",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"^(?:menga\\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\\s+",
+            r"^(?:menga\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\s+",
             "",
             query,
             flags=re.IGNORECASE,
