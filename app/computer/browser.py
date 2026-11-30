@@ -158,6 +158,46 @@ class BrowserController:
         driver.execute_script("arguments[0].pause()", videos[0])
         return "YouTube musiqasini to'xtatdim."
 
+    def resume_youtube_music(self) -> str:
+        driver = self._ensure_driver()
+        if "youtube.com" not in driver.current_url:
+            raise BrowserActionError("Hozir YouTube videosi ochiq emas.")
+        video = WebDriverWait(driver, self.wait_seconds).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "video"))
+        )
+        result = driver.execute_async_script(
+            """
+            const v = arguments[0], done = arguments[arguments.length - 1];
+            v.muted = false;
+            v.volume = 1.0;
+            const p = v.play();
+            if (p && p.then) {
+                p.then(() => done({ok: !v.paused, ready: v.readyState}))
+                 .catch(e => done({ok: false, error: String(e)}));
+            } else {
+                setTimeout(() => done({ok: !v.paused, ready: v.readyState}), 500);
+            }
+            """,
+            video,
+        )
+        if not result or not result.get("ok"):
+            reason = result.get("error", "video paused") if result else "no playback state"
+            raise BrowserActionError("YouTube ijroni davom ettira olmadi: " + str(reason)[:180])
+        return "YouTube musiqasini davom ettirdim."
+
+    def close_youtube_tab(self) -> str:
+        driver = self._ensure_driver()
+        if "youtube.com" not in driver.current_url:
+            raise BrowserActionError("Hozirgi sahifa YouTube emas.")
+        if len(driver.window_handles) > 1:
+            current = driver.current_window_handle
+            driver.close()
+            remaining = driver.window_handles
+            driver.switch_to.window(remaining[-1])
+        else:
+            driver.get("about:blank")
+        return "YouTube sahifasini yopdim."
+
     def pause_play(self) -> str:
         driver = self._ensure_driver()
         button = WebDriverWait(driver, self.wait_seconds).until(
@@ -264,6 +304,10 @@ def browser_action(action: str, argument: str = "") -> str:
         return _controller.play_youtube_music(argument)
     if action == "music_stop":
         return _controller.stop_youtube_music()
+    if action == "music_resume":
+        return _controller.resume_youtube_music()
+    if action == "browser_close_tab":
+        return _controller.close_youtube_tab()
     if action in {"music_pause", "music_toggle"}:
         return _controller.pause_play()
     if action == "music_next":
