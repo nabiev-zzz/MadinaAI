@@ -41,6 +41,14 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "open_website")
         self.assertEqual(command.argument, "github")
 
+    def test_open_telegram(self):
+        command = parse_voice_command("telegramni och")
+        self.assertEqual(command.name, "open_website")
+        self.assertEqual(command.argument, "telegram")
+
+    def test_start_telegram_message(self):
+        self.assertEqual(parse_voice_command("telegramga xabar yubor").name, "telegram_send_start")
+
     def test_open_downloads(self):
         command = parse_voice_command("yuklamalarni och")
         self.assertEqual(command.name, "open_folder")
