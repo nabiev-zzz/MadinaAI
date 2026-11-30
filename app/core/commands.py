@@ -54,13 +54,14 @@ def parse_voice_command(text: str) -> VoiceCommand:
 
     # Track navigation and language-specific music requests.
     if any(token in value for token in (
-        "keyingisi", "keyingisini", "keyingi qoshiq", "keyingi musiqa",
-        "navbatdagisi", "navbatdagi qoshiq", "oldinga ot",
+        "keyingisi", "keyingisini", "keyingisiga", "keyingisiga otkaz",
+        "keyingi qoshiq", "keyingi musiqaga", "keyingi musiqa",
+        "navbatdagisi", "navbatdagi qoshiq", "oldinga ot", "otqiz",
     )):
         return VoiceCommand("music_next")
     if any(token in value for token in (
         "oldingisi", "oldingi qoshiq", "oldingi musiqa", "avvalgi qoshiq",
-        "orqaga qayt", "bittasi oldinga emas",
+        "orqaga qayt", "ortga qayt", "ortga qaytar", "oldingisiga qayt",
     )):
         return VoiceCommand("music_previous")
 
