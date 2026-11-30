@@ -17,6 +17,29 @@ class SpeechConfigurationTests(unittest.TestCase):
         self.assertEqual(edge_volume(1.0), "+0%")
         self.assertEqual(edge_volume(0.0), "-100%")
 
+    def test_neural_playback_uses_raw_stream_without_numpy(self):
+        import ast
+        from pathlib import Path
+
+        source = Path("app/voice/speech.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        calls = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "RawOutputStream"
+        ]
+        self.assertTrue(calls, "Neural playback should use NumPy-free RawOutputStream")
+        self.assertFalse(
+            any(
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "play"
+                for node in ast.walk(tree)
+            ),
+            "sounddevice.play() requires NumPy",
+        )
+
     def test_uzbek_voice_is_preferred(self):
         russian = SimpleNamespace(name="Microsoft Irina Desktop", languages=(), id="ru")
         uzbek = SimpleNamespace(name="Uzbek Madina", languages=("uz-UZ",), id="uz")
