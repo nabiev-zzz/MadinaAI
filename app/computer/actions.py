@@ -72,9 +72,11 @@ def perform_local_action(action: str, argument: str = "") -> str:
         return f"Internetdan {query} bo'yicha qidirishni boshladim."
     if action == "open_website":
         site = argument.strip().lower()
+        if site == "telegram":
+            from app.integrations.telegram_desktop import open_telegram
+            return open_telegram()
         sites = {"youtube": "https://youtube.com", "google": "https://google.com",
-                 "github": "https://github.com", "telegram": "https://web.telegram.org",
-                 "railway": "https://railway.app"}
+                 "github": "https://github.com", "railway": "https://railway.app"}
         if site not in sites:
             return "Bu sayt ruxsat etilgan ro'yxatda yo'q."
         webbrowser.open(sites[site])
