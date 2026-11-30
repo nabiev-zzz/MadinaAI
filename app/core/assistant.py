@@ -372,8 +372,11 @@ class MadinaAssistant:
     def _handle_phrase(self, phrase: str) -> bool:
         """Require one wake word, then keep the voice session open for 5 minutes of inactivity."""
         now = time.monotonic()
-        session_active = now < self.session_expires_at
-        wake_word = self.settings.wake_word
+        # Ongoing Telegram/GitHub flows must keep accepting follow-up phrases,
+        # including in lightweight tests where __init__ was intentionally skipped.
+        flow_active = bool(getattr(self, "telegram_flow", None) or getattr(self, "github_flow", None))
+        session_active = flow_active or now < getattr(self, "session_expires_at", 0.0)
+        wake_word = getattr(getattr(self, "settings", None), "wake_word", "madina")
 
         if not session_active:
             if not contains_wake_word(phrase, wake_word):
