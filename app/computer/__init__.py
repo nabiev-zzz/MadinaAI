@@ -1,0 +1,1 @@
+"""Permission-controlled desktop automation."""
