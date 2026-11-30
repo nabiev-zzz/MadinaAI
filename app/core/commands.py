@@ -22,7 +22,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
     raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
     # Broad music intent: strip wake word and command wording, preserving only
     # the requested artist/title. Let the assistant choose when no title is given.
-    music_request = re.sub(r"^madina[\\s,:-]*", "", value)
+    music_request = re.sub(r"^madina[\s,:-]*", "", value)
     if any(token in music_request for token in ("musiqa", "qoshiq", "kuy", "ashula")) and any(
         token in music_request for token in ("qoy", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
     ):
@@ -30,11 +30,11 @@ def parse_voice_command(text: str) -> VoiceCommand:
             return VoiceCommand("music_play", argument="")
         query = re.sub(
             r"^(?:(?:musiqa|qoshiq|kuy|ashula)\\s+)?"
-            r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\\s*",
+            r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\s*",
             "",
             music_request,
         ).strip(" ,.!?")
-        query = re.sub(r"^(?:musiqa|qoshiq|kuy|ashula)\\s+", "", query).strip(" ,.!?")
+        query = re.sub(r"^(?:musiqa|qoshiq|kuy|ashula)\s+", "", query).strip(" ,.!?")
         if query in {"ozing bilasan", "farqi yoq", "o zing tanla", ""}:
             query = ""
         return VoiceCommand("music_play", argument=query)
