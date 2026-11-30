@@ -69,6 +69,18 @@ class MadinaAssistant:
         elif command.name == "telegram_send_start":
             self.telegram_flow = {"stage": "contact"}
             self._say("Albatta, jonim. Kimga xabar yuboramiz? Kontakt ismini ayt.")
+        elif command.name == "telegram_contact_start":
+            self.telegram_flow = {"stage": "wait_chat", "contact": command.argument}
+            try:
+                from app.integrations.telegram_desktop import search_telegram_contact
+                search_telegram_contact(command.argument)
+                self._say(
+                    f"{command.argument} kontaktini Telegramdan qidiryapman. "
+                    "Natijalar ichidan aynan kerakli odamni tanla, chat ochilgach 'tayyor' de."
+                )
+            except Exception as exc:
+                self.telegram_flow = None
+                self._say(f"Telegram kontaktini qidira olmadim, jonim. {exc}")
         elif command.name in {"open_app", "open_folder", "web_search", "open_website", "calculate", "system_info", "battery"}:
             from app.computer.actions import perform_local_action
             try:
@@ -114,10 +126,16 @@ class MadinaAssistant:
         if stage == "contact":
             flow["contact"] = phrase.strip()
             flow["stage"] = "wait_chat"
-            self._say(
-                f"Yaxshi, {flow['contact']}. Telegramda shu kontakt bilan suhbatni o'zing ochib, "
-                "tayyor bo'lgach 'tayyor' deb ay."
-            )
+            try:
+                from app.integrations.telegram_desktop import search_telegram_contact
+                search_telegram_contact(flow["contact"])
+                self._say(
+                    f"{flow['contact']} kontaktini Telegramdan qidirdim. "
+                    "Natijalar ichidan aynan kerakli odamni tanla, chat ochilgach 'tayyor' de."
+                )
+            except Exception as exc:
+                self._say(f"Kontaktni qidira olmadim, jonim. {exc}")
+                self.telegram_flow = None
             return True
 
         if stage == "wait_chat":
@@ -176,7 +194,7 @@ class MadinaAssistant:
             direct_command = parse_voice_command(phrase)
             if direct_command.name in {
                 "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide",
-                "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website", "telegram_send_start"
+                "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website", "telegram_send_start", "telegram_contact_start"
             }:
                 self.ui_event("state", "thinking")
                 return self._execute(phrase)
