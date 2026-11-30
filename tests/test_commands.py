@@ -36,6 +36,19 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "calculate")
         self.assertEqual(command.argument, "25 * 4")
 
+    def test_music_play_with_named_song(self):
+        command = parse_voice_command("Madina, musiqa qo'yib ber Imagine Dragons Believer")
+        self.assertEqual(command.name, "music_play")
+        self.assertEqual(command.argument, "Imagine Dragons Believer")
+
+    def test_music_play_default_choice(self):
+        command = parse_voice_command("musiqa qo'yib ber, o'zing bilasan")
+        self.assertEqual(command.name, "music_play")
+        self.assertEqual(command.argument, "")
+
+    def test_music_stop(self):
+        self.assertEqual(parse_voice_command("musiqani to'xtat").name, "music_stop")
+
     def test_open_browser(self):
         command = parse_voice_command("brauzerni och")
         self.assertEqual(command.name, "browser_open")
