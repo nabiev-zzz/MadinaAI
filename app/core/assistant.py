@@ -20,13 +20,23 @@ class MadinaAssistant:
         self.ui_event = ui_event or (lambda _event, _detail="": None)
 
     def _say(self, message: str) -> None:
+        """Speak every user-facing response; the HUD follows the speech state."""
+        if not message or not message.strip():
+            return
         self.ui_event("state", "speaking")
         print(f"Madina: {message}")
-        if self.speech is not None:
+        if self.speech is None:
+            print("Ovozli javob mavjud emas: nutq tizimi ishga tushmagan.")
+        else:
             try:
                 self.speech.speak(message)
+                if self.speech.last_engine == "windows-sapi" and self.speech.last_error:
+                    print(
+                        "Neural ovozga ulanilmadi; mahalliy ovoz ishlatildi: "
+                        + self.speech.last_error
+                    )
             except Exception as exc:
-                print(f"Ovozli javob berilmadi: {exc}")
+                print(f"Ovozli javob berilmadi: {type(exc).__name__}: {exc}")
         self.ui_event("state", "listening")
 
     def _execute(self, phrase: str) -> bool:
@@ -116,10 +126,14 @@ class MadinaAssistant:
         print(f"Uyg'onish so'zi: {self.settings.wake_word}")
         print("AI provayderlari: " + (", ".join(self.ai.configured_providers()) or "kalitlar sozlanmagan"))
         try:
-            self.speech = SpeechOutput(rate=self.settings.tts_rate, volume=self.settings.tts_volume)
-            print(f"Mahalliy ovoz: {self.speech.voice_name}")
+            self.speech = SpeechOutput(
+                rate=self.settings.tts_rate,
+                volume=self.settings.tts_volume,
+                voice=self.settings.tts_voice,
+            )
+            print(f"Ovoz tizimi: {self.speech.voice_name}")
             if not self.speech.uzbek_voice_available:
-                print("ESLATMA: O'zbekcha Windows ovozi topilmadi; talaffuz o'zbekcha bo'lmasligi mumkin.")
+                print("ESLATMA: Neural o'zbek ovozi tayyor emas; Windows mahalliy ovozi zaxirada.")
         except Exception as exc:
             print(f"Ovoz chiqarish ishga tushmadi: {exc}")
 
