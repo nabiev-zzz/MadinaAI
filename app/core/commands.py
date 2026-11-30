@@ -28,14 +28,19 @@ def parse_voice_command(text: str) -> VoiceCommand:
     ):
         if any(marker in music_request for marker in ("ozing bilasan", "farqi yoq", "o zing tanla", "biror nima")):
             return VoiceCommand("music_play", argument="")
+        # Extract from the original-cased speech so artist/title capitalization survives.
+        music_query_source = re.sub(r"^madina[\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+        for char in ("'", "ʻ", "’", "`"):
+            music_query_source = music_query_source.replace(char, "")
         query = re.sub(
             r"^(?:(?:musiqa|qoshiq|kuy|ashula)\s+)?"
             r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\s*",
             "",
-            music_request,
+            music_query_source,
+            flags=re.IGNORECASE,
         ).strip(" ,.!?")
-        query = re.sub(r"^(?:musiqa|qoshiq|kuy|ashula)\s+", "", query).strip(" ,.!?")
-        if query in {"ozing bilasan", "farqi yoq", "o zing tanla", ""}:
+        query = re.sub(r"^(?:musiqa|qoshiq|kuy|ashula)\s+", "", query, flags=re.IGNORECASE).strip(" ,.!?")
+        if normalize_command(query) in {"ozing bilasan", "farqi yoq", "o zing tanla", ""}:
             query = ""
         return VoiceCommand("music_play", argument=query)
     if any(token in value for token in ("musiqani toxta", "musiqani toxtat", "musiqa toxta", "musiqa toxtat", "qoshiqni toxta", "qoshiqni toxtat")):
