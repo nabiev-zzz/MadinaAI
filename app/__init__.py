@@ -1,0 +1,1 @@
+"""MADINA AI application package."""
