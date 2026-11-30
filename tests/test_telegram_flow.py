@@ -25,6 +25,14 @@ class TelegramVoiceFlowTests(unittest.TestCase):
         send.assert_called_once_with("Salom, ertaga uchrashamizmi?")
         self.assertIsNone(assistant.telegram_flow)
 
+    def test_plain_yes_is_not_enough_to_send(self):
+        assistant = self.make_assistant()
+        assistant.telegram_flow = {"stage": "confirm", "contact": "Ali", "message": "Salom"}
+        with patch("app.integrations.telegram_desktop.send_telegram_message") as send:
+            assistant._handle_phrase("ha")
+        send.assert_not_called()
+        self.assertEqual(assistant.telegram_flow["stage"], "confirm")
+
     def test_cancel_stops_flow_without_sending(self):
         assistant = self.make_assistant()
         with patch("app.integrations.telegram_desktop.send_telegram_message") as send:
