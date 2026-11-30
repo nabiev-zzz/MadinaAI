@@ -43,6 +43,25 @@ Mikrofon tinglashi Vosk orqali lokal bajariladi; tanilgan audio serverga yuboril
 
 Madina kontaktlar ro'yxatini avtomatik o'qimaydi; chatni foydalanuvchi tanlaydi. Xabar yuborish uchun `pyautogui`, `pyperclip` va `pygetwindow` paketlari `requirements.txt` orqali o'rnatiladi.
 
+## GitHub boshqaruvi
+
+Madinaga GitHub API orqali shaxsiy repozitoriylaringga ruxsat berish uchun GitHub'da **Fine-grained personal access token** yarat. Faqat kerakli repozitoriylarni tanla va quyidagi ruxsatlarni ber:
+
+- Metadata: Read-only
+- Contents: Read and write
+- Pull requests: Read and write (PR yaratish uchun; hozirgi ovozli buyruqlar fayllarni o'qish/tahrirlashni bajaradi)
+
+Tokenni hech qachon chatga yoki GitHub repozitoriyga yuborma. Uni faqat kompyuteringdagi `.env` faylining `MADINA_GITHUB_TOKEN=` qatoriga joyla. `.env` GitHub'ga yuklanmasligi kerak. Tokenni faqat Madina ishlaydigan lokal kompyuterda saqla.
+
+Ovozli buyruqlar:
+- "Madina, GitHub repolarim" — ruxsat berilgan repozitoriylarni sanaydi.
+- "Madina, GitHub nabiev-zzz/MadinaAI haqida" — repo ma'lumotini aytadi.
+- "Madina, GitHub nabiev-zzz/MadinaAI fayllarini ko'rsat" — fayl/papkalar tuzilmasini ko'rsatadi.
+- "Madina, GitHub nabiev-zzz/MadinaAI fayl README.md ni och" — faylni o'qib, AI orqali tushuntiradi.
+- "Madina, GitHub nabiev-zzz/MadinaAI fayl README.md ni o'zgartir matnni yangila" — AI tahrir loyihasini tayyorlaydi; faqat "ha githubga saqla" deganingdan keyin GitHub'ga commit qiladi. "bekor" hech narsani o'zgartirmasdan to'xtatadi.
+
+Token faqat tanlangan repo va berilgan ruxsatlar doirasida ishlaydi. Repozitoriy o'chirish, account sozlamalari, billing va tashkilot administratorligi kabi xavfli yoki hisob darajasidagi amallar ushbu modulda ataylab yoqilmagan.
+
 ## Ovozli buyruqlar
 - "Madina, soat nechi?" — jonli soat paneli.
 - "Madina, bugun sana" — sana va hafta kuni.
