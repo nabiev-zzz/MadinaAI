@@ -20,11 +20,24 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
     raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
-    # Music intent is resolved semantically in the assistant, not by fixed phrases.
-    if any(token in value for token in ("musiqa", "qoshiq", "kuy", "ashula")) and any(
-        token in value for token in ("qoy", "qo'y", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
+    # Broad music intent: strip wake word and command wording, preserving only
+    # the requested artist/title. Let the assistant choose when no title is given.
+    music_request = re.sub(r"^madina[\\s,:-]*", "", value)
+    if any(token in music_request for token in ("musiqa", "qoshiq", "kuy", "ashula")) and any(
+        token in music_request for token in ("qoy", "eshit", "tingla", "top", "tanla", "ijro", "youtube")
     ):
-        return VoiceCommand("music_play", argument=raw_value)
+        if any(marker in music_request for marker in ("ozing bilasan", "farqi yoq", "o zing tanla", "biror nima")):
+            return VoiceCommand("music_play", argument="")
+        query = re.sub(
+            r"^(?:(?:musiqa|qoshiq|kuy|ashula)\\s+)?"
+            r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\\s*",
+            "",
+            music_request,
+        ).strip(" ,.!?")
+        query = re.sub(r"^(?:musiqa|qoshiq|kuy|ashula)\\s+", "", query).strip(" ,.!?")
+        if query in {"ozing bilasan", "farqi yoq", "o zing tanla", ""}:
+            query = ""
+        return VoiceCommand("music_play", argument=query)
     if any(token in value for token in ("musiqani toxta", "musiqani toxtat", "musiqa toxta", "musiqa toxtat", "qoshiqni toxta", "qoshiqni toxtat")):
         return VoiceCommand("music_stop")
     # Visible browser control commands.
@@ -66,6 +79,9 @@ def parse_voice_command(text: str) -> VoiceCommand:
         if match:
             return VoiceCommand("github_edit_file", argument=f"{match.group(1)}|{match.group(2).strip()}|{match.group(3).strip()}")
 
+    # Start Telegram message flow even when no contact is named yet.
+    if value in {"telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yubor", "telegramga xabar jonat"}:
+        return VoiceCommand("telegram_send_start")
     # Natural Uzbek requests to find a Telegram contact.
     if value.startswith(("telegramda ", "telegramdan ")) and any(
         token in value for token in ("kontakt", "top", "qidir", "och", "yoz", "xabar")
