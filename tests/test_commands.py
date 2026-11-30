@@ -49,6 +49,16 @@ class VoiceCommandTests(unittest.TestCase):
     def test_start_telegram_message(self):
         self.assertEqual(parse_voice_command("telegramga xabar yubor").name, "telegram_send_start")
 
+    def test_telegram_contact_request_with_contact_suffix(self):
+        command = parse_voice_command("telegramda davron jigar kontaktni och")
+        self.assertEqual(command.name, "telegram_contact_start")
+        self.assertEqual(command.argument, "davron jigar")
+
+    def test_telegram_contact_request_with_speech_recognition_variant(self):
+        command = parse_voice_command("telegramda davron jigar kontaktli yakir")
+        self.assertEqual(command.name, "telegram_contact_start")
+        self.assertEqual(command.argument, "davron jigar")
+
     def test_open_downloads(self):
         command = parse_voice_command("yuklamalarni och")
         self.assertEqual(command.name, "open_folder")
