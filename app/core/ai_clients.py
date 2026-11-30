@@ -271,6 +271,17 @@ class AIClient:
         "inglizcha matnni o'zbekcha tarjima deb ko'rsatma. Foydalanuvchi kitob "
         "faylini yuklasa, aynan shu faylni o'qishga asoslan. "
 
+        "YOUTUBE MUSIQA REJIMI: Foydalanuvchi musiqa yoki qo'shiq qo'yishni so'rasa, "
+        "bu oddiy tavsiya so'rovi emas, ijro etish topshirig'i. Janr, ijrochi yoki qo'shiq "
+        "nomi aytilgan bo'lsa, shu so'rovni YouTube qidiruviga uzat. 'O'zing bilasan' yoki "
+        "nom aytilmagan bo'lsa, mos, ommabop va xavfsiz instrumental/relax musiqani tanlash "
+        "uchun standart qidiruvdan foydalan. YouTube'da natijani ochish va videoni ijro "
+        "etishga urinish uchun mavjud music_play vositasidan foydalan; faqat qidiruv sahifasi "
+        "ochilgan bo'lsa, musiqa qo'yildi demagin. Ijro holatini tekshir. 'Musiqani to'xtat' "
+        "buyrug'ida music_stop vositasini ishlat. Reklama, yosh cheklovi, login talabi, "
+        "tarmoq xatosi yoki autoplay cheklovi bo'lsa, buni rost ayt. Foydalanuvchi so'ramasa "
+        "like bosma, obuna bo'lma, playlistni o'zgartirma va hech qanday xarid qilma. "
+
         "KITOB TANLASH: Bir xil nomli bir nechta asar topilsa, muallif yoki "
         "nashr yilini aniqlashtir. Qidiruv natijasi faqat katalog yozuvi bo'lsa, "
         "bu to'liq kitob matni bor degani emas. Avval matnli fayl mavjudligini "
