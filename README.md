@@ -11,7 +11,7 @@
 
 ## Safety principles
 - Microphone activity must be visible and controllable.
-- The current microphone check only detects an input device; it does not record audio.
+- The listener processes microphone audio locally while active; it does not save recordings or send audio online.
 - Destructive actions, sending messages, purchases, credential access, and production deployments require explicit confirmation.
 - Secrets belong in local environment variables or a local `.env` file, never in Git.
 - Offline Uzbek speech recognition quality depends on the installed model; the project must report unavailable capabilities honestly rather than pretending they work.
@@ -21,7 +21,8 @@
 - [x] Local text-to-speech integration through the installed Windows system voice.
 - [x] Microphone input-device detection without recording.
 - [x] Vosk-based offline microphone listening and wake-word detection added (Windows verification pending).
-- [x] Basic voice replies and safe stop/salutation commands added.\n- [ ] AI conversation and permission-controlled computer actions.
+- [x] Basic voice replies and safe stop/salutation commands added.
+- [ ] AI conversation and permission-controlled computer actions.
 
 The Vosk listener now processes microphone audio locally and does not save recordings or send audio online. Wake-word accuracy, microphone compatibility, and Uzbek recognition must still be verified on the user's Windows computer. The current command set is intentionally limited to greeting and stopping; arbitrary computer actions are not enabled.
 
