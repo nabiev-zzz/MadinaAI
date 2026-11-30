@@ -22,9 +22,10 @@
 - [x] Microphone input-device detection without recording.
 - [x] Vosk-based offline microphone listening with a callback queue to reduce buffer overflows (Windows verification pending).
 - [x] Basic voice replies and safe stop/salutation commands added.
-- [ ] AI conversation and permission-controlled computer actions.
+- [x] Offline Word dictation: create a new DOCX, append recognized Uzbek phrases, and save locally.
+- [ ] AI conversation and broader permission-controlled computer actions.
 
-The Vosk listener processes microphone audio locally and does not save recordings or send audio online. Neural speech output requires internet and sends the text being spoken to Microsoft's service. Wake-word accuracy, microphone compatibility, and Uzbek recognition must still be verified on the user's Windows computer. The current command set is intentionally limited to greeting and stopping; arbitrary computer actions are not enabled.
+The Vosk listener processes microphone audio locally and does not save recordings or send audio online. Neural speech output requires internet and sends the text being spoken to Microsoft's service. Wake-word accuracy, microphone compatibility, and Uzbek recognition must still be verified on the user's Windows computer. The current local command set supports greeting, stopping, creating a new Word document, starting/stopping dictation, and saving. Dictated text is stored locally in Documents/MadinaAI_Hujjatlar. Word dictation requires Microsoft Word to be installed to open the document; the DOCX is still created and saved if Word cannot be launched.
 
 ## Quick start
 Python 3.11+ is recommended.
