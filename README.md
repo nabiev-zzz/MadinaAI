@@ -1,19 +1,20 @@
 # MADINA AI
 
-**MADINA AI** — Windows uchun ovoz orqali boshqariladigan shaxsiy yordamchi. Asosiy muloqot o'zbek tilida, klaviaturada yozish shart emas.
+**MADINA AI** — Windows uchun ovoz orqali boshqariladigan shaxsiy yordamchi. JARVIS obrazidan ilhomlangan, ammo o'ziga xos nom, interfeys va funksiyalar bilan.
 
 ## Hozirgi imkoniyatlar
 - [x] O'zbekcha Vosk modeli orqali offline nutqni tanish.
-- [x] Mikrofon audio navbatini cheklash orqali kechikish/bufer to'lishini kamaytirish.
-- [x] Futuristik qoramtir oynada animatsiyali Madina orb'i.
-- [x] "Madina, soat nechi?" — ekranda jonli soat paneli va ovozli javob.
-- [x] "Madina, kalendarni ko'rsat" — joriy oy kalendari.
-- [x] "Madina, oynani yop" — qo'shimcha panelni yashirish.
-- [x] Matn kiritish maydoni yo'q; boshqaruv ovoz orqali.
-- [ ] Dasturlar ichida amaliy ish bajarish — keyingi bosqichlarda xavfsiz ruxsatlar bilan.
-- [ ] Windows tizimiga kirganda avtomatik ishga tushish — alohida sozlash bosqichi.
+- [x] Cheklangan mikrofon navbati orqali kechikish/bufer to'lishini kamaytirish.
+- [x] Futuristik HUD: animatsiyali markaziy orb, holat ranglari, ovoz to'lqini va tizim kartalari.
+- [x] Ovozli buyruq bilan soat, sana, hafta kuni va kalendarni ko'rsatish.
+- [x] Ovozli taymer: "besh daqiqalik taymer", "taymerni bekor qil".
+- [x] "Madina, soat nechi?" kabi bir gapning o'zida uyg'onish va buyruqni qabul qilish.
+- [x] Matn kiritish maydoni yo'q; interfeys ovoz uchun mo'ljallangan.
+- [ ] Dasturlar ichida real vazifalarni bajarish — keyingi bosqich.
+- [ ] Windows tizimiga kirganda avtomatik ishga tushish — keyingi bosqich.
+- [ ] O'zbekcha tabiiy ayol ovozi — hozirgi kompyuterdagi SAPI ovozlariga bog'liq.
 
-## Ishga tushirish
+## O'rnatish
 Python 3.11+ tavsiya qilinadi.
 
 ```powershell
@@ -23,14 +24,16 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-O'zbekcha Vosk modeli `models/vosk-model-small-uz-0.22` papkasida bo'lishi kerak. Model papkasi GitHub'ga yuklanmaydi.
+O'zbekcha Vosk modeli `models/vosk-model-small-uz-0.22` ichida bo'lishi kerak. Model GitHub'ga yuklanmaydi.
 
 ## Ovozli buyruqlar
-- "Madina" — yordamchini uyg'otish.
-- "Soat nechi?" — soat panelini ko'rsatish.
-- "Kalendarni ko'rsat" — joriy oy kalendarini ko'rsatish.
-- "Oynani yop" — soat/kalendar panelini yashirish.
-- "To'xta" — yordamchini to'xtatish.
+- "Madina, soat nechi?" — jonli soat paneli.
+- "Madina, bugun sana" — sana va hafta kuni.
+- "Madina, kalendarni ko'rsat" — joriy oy.
+- "Madina, besh daqiqalik taymer" — taymer.
+- "Madina, taymerni bekor qil" — taymerni bekor qilish.
+- "Madina, oynani yop" — qo'shimcha panelni yashirish.
+- "Madina, to'xta" — tinglashni yakunlash.
 
-## Maxfiylik va xavfsizlik
+## Xavfsizlik va maxfiylik
 Mikrofon tinglashi Vosk orqali lokal bajariladi; audio yozib olinmaydi yoki serverga yuborilmaydi. Hozircha fayllarni o'chirish, xabar yuborish, xarid va deploy kabi xavfli amallar mavjud emas. Bunday imkoniyatlar qo'shilganda alohida ovozli tasdiq talab qilinadi.
