@@ -39,7 +39,7 @@ def correct_recognized_text(text: str) -> str:
     result = text
     for spoken, canonical in corrections.items():
         result = re.sub(
-            rf"(?<!\\w){re.escape(spoken)}(?!\\w)",
+            rf"(?<!\w){re.escape(spoken)}(?!\w)",
             canonical,
             result,
             flags=re.IGNORECASE,
