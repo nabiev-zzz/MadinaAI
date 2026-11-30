@@ -27,7 +27,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
         match = re.match(r"^github\s+(?:repozitoriy\s+|repo\s+)?([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:haqida|malumot(?:\s+ber)?)$", value)
         if match:
             return VoiceCommand("github_info", argument=match.group(1))
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar|fayl tuzilmasi|papkalar)(?:ni)?\s*(?:korsat|och)?$", value)
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar(?:ini)?|fayl tuzilmasi|papkalar(?:ni)?)\s*(?:korsat|och)?$", value)
         if match:
             return VoiceCommand("github_tree", argument=match.group(1))
         match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+(?:ni\s+)?(?:och|oqib ber)$", value)
