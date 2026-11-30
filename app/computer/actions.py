@@ -34,7 +34,7 @@ def _safe_calculate(expression: str) -> float:
     tree = ast.parse(expression, mode="eval")
     allowed = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant,
                ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv,
-               ast.Mod, ast.Pow, ast.USub, ast.UAdd, ast.Load)
+               ast.Mod, ast.USub, ast.UAdd, ast.Load)
     if any(not isinstance(node, allowed) for node in ast.walk(tree)):
         raise ValueError("Faqat oddiy arifmetik amallar mumkin.")
     if any(isinstance(n, ast.Constant) and (not isinstance(n.value, (int, float)) or abs(n.value) > 10**12) for n in ast.walk(tree)):
