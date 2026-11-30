@@ -131,7 +131,14 @@ class SpeechOutput:
                 nchannels=1,
                 sample_rate=24000,
             )
-            sd.play(decoded.samples, samplerate=decoded.sample_rate, blocking=True)
+            # RawOutputStream accepts the decoded PCM buffer directly and does
+            # not require NumPy (unlike sounddevice.play()).
+            with sd.RawOutputStream(
+                samplerate=decoded.sample_rate,
+                channels=decoded.nchannels,
+                dtype="int16",
+            ) as stream:
+                stream.write(decoded.samples)
         finally:
             try:
                 Path(path).unlink(missing_ok=True)
