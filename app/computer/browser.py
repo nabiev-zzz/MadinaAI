@@ -1,16 +1,21 @@
-"""Visible browser automation for MADINA AI using a persistent Playwright profile.
+"""Visible Google Chrome automation for MADINA AI using Selenium 4.
 
-The browser is shown to the user. Form fields may be filled, but submissions,
-downloads, payments, account changes and other consequential actions require
-separate explicit confirmation and are intentionally not automated here.
+Chrome runs with a dedicated persistent MADINA profile. This keeps its
+cookies/login separate from the user's normal Chrome profile.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote, urlparse
 
-from playwright.sync_api import BrowserContext, Page, sync_playwright
+from selenium import webdriver
+from selenium.common.exceptions import TimeoutException, WebDriverException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 from app.core.settings import PROJECT_ROOT
 
@@ -21,10 +26,9 @@ class BrowserActionError(RuntimeError):
 
 class BrowserController:
     def __init__(self) -> None:
-        self._playwright = None
-        self._context: BrowserContext | None = None
-        self._page: Page | None = None
-        self.profile_dir = PROJECT_ROOT / "data" / "browser_profile"
+        self.driver: Any | None = None
+        self.profile_dir = PROJECT_ROOT / "data" / "chrome_agent_profile"
+        self.wait_seconds = 15
 
     @staticmethod
     def _url(value: str) -> str:
@@ -38,39 +42,42 @@ class BrowserController:
             raise BrowserActionError("Faqat http yoki https sayt manzili mumkin.")
         return value
 
-    def _ensure_page(self) -> Page:
-        if self._page and not self._page.is_closed():
-            return self._page
+    def _ensure_driver(self):
+        if self.driver is not None:
+            try:
+                _ = self.driver.current_url
+                return self.driver
+            except WebDriverException:
+                self.driver = None
+
         try:
-            if self._context is None:
-                self.profile_dir.mkdir(parents=True, exist_ok=True)
-                self._playwright = sync_playwright().start()
-                # Use the user's installed Google Chrome, not a hidden/background browser.
-                # The dedicated MADINA profile keeps browser state separate from the
-                # user's everyday Chrome profile and avoids locking their open Chrome.
-                self._context = self._playwright.chromium.launch_persistent_context(
-                    user_data_dir=str(self.profile_dir),
-                    channel="chrome",
-                    headless=False,
-                    viewport={"width": 1440, "height": 900},
-                    args=["--autoplay-policy=no-user-gesture-required"],
-                )
-            self._page = self._context.pages[0] if self._context.pages else self._context.new_page()
-            return self._page
+            self.profile_dir.mkdir(parents=True, exist_ok=True)
+            options = Options()
+            options.add_argument("--autoplay-policy=no-user-gesture-required")
+            options.add_argument(f"--user-data-dir={self.profile_dir}")
+            options.add_argument("--start-maximized")
+            # Selenium Manager (Selenium 4) resolves a compatible ChromeDriver.
+            self.driver = webdriver.Chrome(options=options)
+            self.driver.set_page_load_timeout(40)
+            return self.driver
         except Exception as exc:
-            self.close()
+            self.driver = None
             raise BrowserActionError(
-                "Google Chrome ishga tushmadi. Kompyuterda Google Chrome o'rnatilganini "
-                "tekshiring. Texnik sabab: " + str(exc)[:240]
+                "Google Chrome ishga tushmadi. Chrome o'rnatilganini tekshiring. "
+                "Selenium Manager birinchi ishga tushishda internet orqali ChromeDriver "
+                "topishi mumkin. Texnik sabab: " + str(exc)[:220]
             ) from exc
 
     def open(self, url: str = "https://www.google.com") -> str:
-        page = self._ensure_page()
+        driver = self._ensure_driver()
         target = self._url(url)
-        page.goto(target, wait_until="domcontentloaded", timeout=30000)
-        return f"Brauzerda {page.title() or target} sahifasini ochdim."
+        driver.get(target)
+        return f"Brauzerda {driver.title or target} sahifasini ochdim."
 
     def navigate(self, url: str) -> str:
+        return self.open(url)
+
+    def open_url(self, url: str) -> str:
         return self.open(url)
 
     def search(self, query: str) -> str:
@@ -79,120 +86,165 @@ class BrowserController:
         return self.open("https://www.google.com/search?q=" + quote(query.strip()))
 
     def play_youtube_music(self, query: str = "") -> str:
-        """Open a YouTube music search, select the first video and verify playback."""
-        from urllib.parse import quote
-
-        search = query.strip() or "relaxing popular music mix"
-        page = self._ensure_page()
+        """Search YouTube, open the first visible result and verify playback."""
+        search = query.strip() or "popular music hits"
+        driver = self._ensure_driver()
         target = "https://www.youtube.com/results?search_query=" + quote(search)
-        page.goto(target, wait_until="domcontentloaded", timeout=30000)
         try:
-            # YouTube changes result-card markup; try several selectors.
-            video_link = None
-            for selector in (
-                "ytd-video-renderer a#video-title",
-                "a#video-title",
-                'ytd-video-renderer a[href*="/watch"]',
-            ):
-                candidate = page.locator(selector).first
+            driver.get(target)
+            wait = WebDriverWait(driver, self.wait_seconds)
+            selectors = (
+                (By.CSS_SELECTOR, "ytd-video-renderer a#video-title"),
+                (By.CSS_SELECTOR, "a#video-title"),
+                (By.CSS_SELECTOR, "ytd-video-renderer a[href*='/watch']"),
+            )
+            first = None
+            last_error = None
+            for locator in selectors:
                 try:
-                    candidate.wait_for(state="visible", timeout=5000)
-                    video_link = candidate
-                    break
-                except Exception:
-                    continue
-            if video_link is None:
+                    first = wait.until(EC.element_to_be_clickable(locator))
+                    if first.is_displayed():
+                        break
+                    first = None
+                except TimeoutException as exc:
+                    last_error = exc
+            if first is None:
                 raise BrowserActionError(
-                    "YouTube qidiruv natijasida video havolasi topilmadi. "
-                    "Rozilik yoki kirish oynasi chiqmaganini tekshiring."
-                )
-            video_link.click(timeout=10000)
-            page.wait_for_url(re.compile(r"youtube\.com/watch"), timeout=20000)
-            page.wait_for_timeout(3000)
-            video = page.locator("video").first
-            video.wait_for(state="attached", timeout=12000)
-            state = video.evaluate("""async (v) => {
+                    "YouTube qidiruv natijasida video topilmadi. Rozilik yoki kirish "
+                    "oynasi chiqqan bo'lishi mumkin."
+                ) from last_error
+
+            title = (first.get_attribute("title") or first.text or search).strip()
+            first.click()
+            wait.until(lambda d: "youtube.com/watch" in d.current_url)
+            video = wait.until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "video"))
+            )
+            driver.execute_script(
+                """
+                const v = arguments[0];
                 v.muted = false;
-                v.volume = 1;
+                v.volume = 1.0;
                 if (v.paused) {
-                    try { await v.play(); } catch (_) {}
+                    const p = v.play();
+                    if (p && p.catch) p.catch(() => {});
                 }
-                await new Promise(resolve => setTimeout(resolve, 1200));
-                return {
-                    paused: v.paused,
-                    ready: v.readyState,
-                    title: document.title,
-                    error: v.error ? v.error.code : null
-                };
-            }""")
-            if state.get("paused"):
-                return "YouTube'da video ochildi, ammo ijro boshlanmadi. Sahifadagi Play tugmasini bosish kerak."
-            return "YouTube'da musiqa ijro etilyapti: " + (state.get("title") or search)
+                """,
+                video,
+            )
+            WebDriverWait(driver, 12).until(
+                lambda d: d.execute_script(
+                    "const v=document.querySelector('video'); "
+                    "return !!v && !v.paused && v.readyState >= 2;"
+                )
+            )
+            actual_title = driver.title or title or search
+            return "YouTube'da musiqa ijro etilyapti: " + actual_title
+        except BrowserActionError:
+            raise
         except Exception as exc:
             raise BrowserActionError(
                 "YouTube'da video topish yoki ijro etishda xatolik yuz berdi: "
-                + str(exc)[:260]
+                + str(exc)[:240]
             ) from exc
 
     def stop_youtube_music(self) -> str:
-        """Pause the currently playing YouTube video without closing the browser."""
-        page = self._ensure_page()
-        if "youtube.com" not in page.url:
+        driver = self._ensure_driver()
+        if "youtube.com" not in driver.current_url:
             raise BrowserActionError("Hozir brauzerda YouTube videosi ochiq emas.")
-        video = page.locator("video").first
-        if video.count() == 0:
+        videos = driver.find_elements(By.CSS_SELECTOR, "video")
+        if not videos:
             raise BrowserActionError("To'xtatish uchun YouTube videosi topilmadi.")
-        video.evaluate("(v) => v.pause()")
+        driver.execute_script("arguments[0].pause()", videos[0])
         return "YouTube musiqasini to'xtatdim."
 
+    def pause_play(self) -> str:
+        driver = self._ensure_driver()
+        button = WebDriverWait(driver, self.wait_seconds).until(
+            EC.element_to_be_clickable((By.CSS_SELECTOR, "button.ytp-play-button"))
+        )
+        label = button.get_attribute("aria-label") or ""
+        button.click()
+        return "Videoni to'xtatdim." if "pause" in label.lower() else "Videoni davom ettirdim."
+
+    def next_video(self) -> str:
+        driver = self._ensure_driver()
+        button = WebDriverWait(driver, self.wait_seconds).until(
+            EC.element_to_be_clickable((By.CSS_SELECTOR, "a.ytp-next-button"))
+        )
+        button.click()
+        return "Keyingi videoni ochdim."
+
+    def set_volume(self, percent: int) -> str:
+        value = max(0, min(100, int(percent)))
+        driver = self._ensure_driver()
+        driver.execute_script(
+            "const v=document.querySelector('video'); if(v) v.volume=arguments[0];",
+            value / 100,
+        )
+        return f"Ovoz balandligi {value} foizga o'rnatildi."
+
+    def unmute(self) -> str:
+        driver = self._ensure_driver()
+        driver.execute_script(
+            "const v=document.querySelector('video'); if(v) v.muted=false;"
+        )
+        return "Ovoz yoqildi."
+
     def read_page(self) -> str:
-        page = self._ensure_page()
-        try:
-            page.wait_for_load_state("domcontentloaded", timeout=5000)
-        except Exception:
-            pass
-        title = page.title()
-        text = page.locator("body").inner_text(timeout=10000)
+        driver = self._ensure_driver()
+        title = driver.title
+        text = driver.find_element(By.TAG_NAME, "body").text
         text = re.sub(r"\n{3,}", "\n\n", text).strip()
         if not text:
             raise BrowserActionError("Sahifada o'qiladigan matn topilmadi.")
-        return f"Sahifa: {title}\nManzil: {page.url}\n\n{text[:12000]}"
+        return f"Sahifa: {title}\nManzil: {driver.current_url}\n\n{text[:12000]}"
 
     def click_link(self, text: str) -> str:
         if not text.strip():
             raise BrowserActionError("Qaysi havolani ochishimni ayting.")
-        page = self._ensure_page()
-        link = page.get_by_role("link", name=text.strip(), exact=False).first
-        link.click(timeout=8000)
-        page.wait_for_load_state("domcontentloaded", timeout=10000)
+        driver = self._ensure_driver()
+        link = WebDriverWait(driver, self.wait_seconds).until(
+            EC.element_to_be_clickable(
+                (By.XPATH, f"//a[contains(normalize-space(.), {self._xpath_literal(text.strip())})]")
+            )
+        )
+        link.click()
         return f"{text} havolasini ochdim."
+
+    @staticmethod
+    def _xpath_literal(value: str) -> str:
+        if "'" not in value:
+            return f"'{value}'"
+        if '"' not in value:
+            return f'"{value}"'
+        parts = value.split("'")
+        return "concat(" + ', " ", '.join(f"'{part}'" for part in parts) + ")"
 
     def fill_field(self, label: str, value: str) -> str:
         if not label.strip():
             raise BrowserActionError("Qaysi maydonni to'ldirishimni ayting.")
-        page = self._ensure_page()
-        field = page.get_by_label(label.strip(), exact=False).first
-        if field.count() == 0:
-            field = page.get_by_placeholder(label.strip(), exact=False).first
-        if field.count() == 0:
+        driver = self._ensure_driver()
+        candidates = driver.find_elements(
+            By.XPATH,
+            f"//input[@aria-label={self._xpath_literal(label.strip())}]"
+            f" | //textarea[@aria-label={self._xpath_literal(label.strip())}]"
+            f" | //input[@placeholder={self._xpath_literal(label.strip())}]"
+            f" | //textarea[@placeholder={self._xpath_literal(label.strip())}]",
+        )
+        if not candidates:
             raise BrowserActionError("Bunday nomli maydon topilmadi.")
-        field.fill(value)
+        candidates[0].clear()
+        candidates[0].send_keys(value)
         return f"{label} maydoniga matn kiritdim. Yuborish yoki saqlashni o'zimcha bajarmadim."
 
     def close(self) -> None:
-        try:
-            if self._context:
-                self._context.close()
-        except Exception:
-            pass
-        try:
-            if self._playwright:
-                self._playwright.stop()
-        except Exception:
-            pass
-        self._context = None
-        self._page = None
-        self._playwright = None
+        if self.driver is not None:
+            try:
+                self.driver.quit()
+            except Exception:
+                pass
+        self.driver = None
 
 
 _controller: BrowserController | None = None
@@ -212,6 +264,12 @@ def browser_action(action: str, argument: str = "") -> str:
         return _controller.play_youtube_music(argument)
     if action == "music_stop":
         return _controller.stop_youtube_music()
+    if action in {"music_pause", "music_toggle"}:
+        return _controller.pause_play()
+    if action == "music_next":
+        return _controller.next_video()
+    if action == "music_unmute":
+        return _controller.unmute()
     if action == "browser_read":
         return _controller.read_page()
     if action == "browser_click_link":
@@ -221,4 +279,7 @@ def browser_action(action: str, argument: str = "") -> str:
         if not separator:
             raise BrowserActionError("Maydon nomi va matnni ayting.")
         return _controller.fill_field(label, value)
+    if action == "browser_close":
+        _controller.close()
+        return "Madina brauzer oynasini yopdi."
     raise BrowserActionError("Bu brauzer amali mavjud emas.")
