@@ -71,6 +71,64 @@ def _clean_gutenberg_text(raw: str) -> str:
     return text.strip()
 
 
+def _search_wikisource(title: str) -> Book | None:
+    """Search the Uzbek Wikisource, whose hosted texts are public-domain or freely licensed."""
+    base = "https://uz.wikisource.org/w/api.php?"
+    params = urllib.parse.urlencode({
+        "action": "query",
+        "list": "search",
+        "srsearch": title,
+        "srlimit": 8,
+        "format": "json",
+        "formatversion": 2,
+    })
+    try:
+        search_data = json.loads(_request(base + params, 1024 * 1024).decode("utf-8"))
+        matches = search_data.get("query", {}).get("search", [])
+        if not matches:
+            return None
+        normalized = re.sub(r"[^a-z0-9а-яёғқҳў]+", " ", title.casefold()).strip()
+        matches.sort(
+            key=lambda item: (
+                re.sub(r"[^a-z0-9а-яёғқҳў]+", " ", str(item.get("title", "")).casefold()).strip()
+                != normalized
+            )
+        )
+        for match in matches:
+            page_id = match.get("pageid")
+            if not page_id:
+                continue
+            extract_params = urllib.parse.urlencode({
+                "action": "query",
+                "prop": "extracts",
+                "explaintext": 1,
+                "exsectionformat": "plain",
+                "pageids": page_id,
+                "format": "json",
+                "formatversion": 2,
+            })
+            data = json.loads(_request(base + extract_params, MAX_BOOK_BYTES).decode("utf-8"))
+            pages = data.get("query", {}).get("pages", [])
+            if not pages:
+                continue
+            page = pages[0]
+            text = re.sub(r"\\n{3,}", "\\n\\n", str(page.get("extract", ""))).strip()
+            if len(text) < 500:
+                continue
+            page_title = str(page.get("title") or match.get("title") or title)
+            page_url = "https://uz.wikisource.org/wiki/" + urllib.parse.quote(page_title.replace(" ", "_"))
+            return Book(
+                title=page_title,
+                authors="Wikisource sahifasida ko'rsatilgan",
+                language="uz",
+                url=page_url,
+                text=text,
+            )
+    except Exception:
+        return None
+    return None
+
+
 def search_book(title: str) -> Book:
     query = title.strip()
     if len(query) < 2:
@@ -83,9 +141,12 @@ def search_book(title: str) -> Book:
 
     results = payload.get("results", [])
     if not results:
+        wikisource_book = _search_wikisource(query)
+        if wikisource_book:
+            return wikisource_book
         raise BookReaderError(
-            "Project Gutenberg ochiq kutubxonasida bu nomdagi kitob topilmadi. "
-            "Muallifini yoki nomini boshqacha aytib ko'ring."
+            "Ochiq Project Gutenberg va o'zbek Wikisource kutubxonalarida bu nomdagi "
+            "o'qiladigan matn topilmadi. Muallifini yoki nomini boshqacha aytib ko'ring."
         )
 
     normalized = re.sub(r"[^a-z0-9]+", " ", query.lower()).strip()
@@ -106,10 +167,13 @@ def search_book(title: str) -> Book:
             chosen = (item, text_url)
             break
     if chosen is None:
+        wikisource_book = _search_wikisource(query)
+        if wikisource_book:
+            return wikisource_book
         raise BookReaderError(
-            "Katalogda mos kitob topildi, lekin qonuniy ochiq matnli nusxasi yo'q. "
-            "Mualliflik huquqi bilan himoyalangan kitobning to'liq matnini noqonuniy "
-            "manbadan olib o'qimayman. O'zingizdagi PDF yoki EPUB faylini berishingiz mumkin."
+            "Katalogda kitob yozuvi bor, lekin qonuniy ochiq to'liq matn topilmadi. "
+            "Mualliflik huquqi bilan himoyalangan kitobni noqonuniy manbadan olmayman. "
+            "O'zingdagi PDF yoki EPUB faylini berishing mumkin."
         )
 
     item, text_url = chosen
