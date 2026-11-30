@@ -81,10 +81,10 @@ class BrowserController:
             pass
         title = page.title()
         text = page.locator("body").inner_text(timeout=10000)
-        text = re.sub(r"\\n{3,}", "\\n\\n", text).strip()
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
         if not text:
             raise BrowserActionError("Sahifada o'qiladigan matn topilmadi.")
-        return f"Sahifa: {title}\\nManzil: {page.url}\\n\\n{text[:12000]}"
+        return f"Sahifa: {title}\nManzil: {page.url}\n\n{text[:12000]}"
 
     def click_link(self, text: str) -> str:
         if not text.strip():
