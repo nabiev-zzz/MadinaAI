@@ -16,8 +16,7 @@ def normalize_text(text: str) -> str:
 
 
 def contains_wake_word(text: str, wake_word: str = "madina") -> bool:
-    words = normalize_text(text).split()
-    return wake_word.strip().lower() in words
+    return wake_word.strip().lower() in normalize_text(text).split()
 
 
 class SpeechInput:
@@ -48,9 +47,9 @@ class SpeechInput:
             while True:
                 audio, overflowed = stream.read(4000)
                 if overflowed:
-                    print("Ogohlantirish: mikrofon buferi to'lib qoldi.")
+                    print("Ogohlantirish: mikrofon buferi buferi to'lib qoldi.")
                 if recognizer.AcceptWaveform(bytes(audio)):
                     result = json.loads(recognizer.Result())
                     phrase = str(result.get("text", "")).strip()
-                    if phrase:
-                        if on_text(phrase) is False:\n                            return
+                    if phrase and on_text(phrase) is False:
+                        return
