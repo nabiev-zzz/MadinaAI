@@ -27,7 +27,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
     ):
         contact = re.sub(r"^(telegramda|telegramdan)\s+", "", value)
         contact = re.sub(
-            r"\\s+(kontakt(ni|ni)?|kontaktli yakir|kontaktdan|topib ber|top|qidir|ochib ber|och|unga yoz|xabar yoz|xabar yubor).*$",
+            r"\s+(kontakt(ni|ni)?|kontaktli yakir|kontaktdan|topib ber|top|qidir|ochib ber|och|unga yoz|xabar yoz|xabar yubor).*$",
             "",
             contact,
         ).strip(" ,.!?")
