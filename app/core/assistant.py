@@ -1,5 +1,6 @@
 from datetime import datetime
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Callable
@@ -26,6 +27,7 @@ class MadinaAssistant:
         self.telegram_flow: dict[str, str] | None = None
         self.github_flow: dict[str, str] | None = None
         self.book_reading: dict | None = None
+        self._input_lock = threading.RLock()
         self.ui_event = ui_event or (lambda _event, _detail="": None)
 
     def _say(self, message: str) -> None:
@@ -591,7 +593,37 @@ class MadinaAssistant:
         self._load_book_for_reading(title)
         return True
 
+    def submit_text(self, message: str) -> None:
+        """Accept a typed message and route it through the same intent/session pipeline as voice."""
+        phrase = str(message).strip()
+        if not phrase:
+            return
+        if len(phrase) > 4000:
+            self._say("Xabar juda uzun. Iltimos, 4000 belgidan qisqaroq qilib yuboring.")
+            return
+        threading.Thread(
+            target=self._process_text_input,
+            args=(phrase,),
+            daemon=True,
+            name="madina-text-input",
+        ).start()
+
+    def _process_text_input(self, phrase: str) -> None:
+        """Typed input bypasses wake-word detection but shares every other voice route."""
+        wake_word = getattr(getattr(self, "settings", None), "wake_word", "madina")
+        if not contains_wake_word(phrase, wake_word):
+            phrase = f"{wake_word} {phrase}"
+        self._handle_phrase(phrase)
+
     def _handle_phrase(self, phrase: str) -> bool:
+        """Serialize voice and text inputs so only one action runs at a time."""
+        lock = getattr(self, "_input_lock", None)
+        if lock is None:
+            return self._handle_phrase_locked(phrase)
+        with lock:
+            return self._handle_phrase_locked(phrase)
+
+    def _handle_phrase_locked(self, phrase: str) -> bool:
         """Require one wake word, then keep the voice session open for 5 minutes of inactivity."""
         now = time.monotonic()
         # Ongoing Telegram/GitHub flows must keep accepting follow-up phrases,
