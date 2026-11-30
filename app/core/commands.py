@@ -21,17 +21,17 @@ def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
     raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
     # Explicit movie/film search, independent of previous conversation context.
-    movie_request = re.sub(r"^madina[\\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+    movie_request = re.sub(r"^madina[\s,:-]*", "", raw_value, flags=re.IGNORECASE)
     if any(token in value for token in ("kino", "film", "serial")) and any(
         token in value for token in ("top", "qidir", "izla", "ochib ber")
     ):
         movie_query = re.sub(
-            r"\\s+(?:(?:kino|film|serial)(?:ni|ni)?\\s+)?(?:topib ber|top|qidirib ber|qidir|izlab ber|izla|ochib ber)$",
+            r"\s+(?:(?:kino|film|serial)(?:ni|ni)?\s+)?(?:topib ber|top|qidirib ber|qidir|izlab ber|izla|ochib ber)$",
             "",
             movie_request,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
-        movie_query = re.sub(r"^(?:menga|iltimos)\\s+", "", movie_query, flags=re.IGNORECASE).strip()
+        movie_query = re.sub(r"^(?:menga|iltimos)\s+", "", movie_query, flags=re.IGNORECASE).strip()
         if normalize_command(movie_query) in {
             "", "kino", "film", "serial", "eng yaxshi kino", "yaxshi kino",
             "birorta kino", "biror kino", "eng yaxshi film", "yaxshi film",
@@ -52,13 +52,13 @@ def parse_voice_command(text: str) -> VoiceCommand:
         for char in ("'", "ʻ", "’", "`"):
             music_query_source = music_query_source.replace(char, "")
         query = re.sub(
-            r"^(?:(?:musiqa|qoshiq|kuy|ashula)\s+)?"
+            r"^(?:(?:musiqa|muzika|qoshiq|kuy|ashula|music)\s+)?"
             r"(?:qoyib ber|qoy|qoyvor|eshittir|eshit|tinglat|tingla|topib ber|top|tanla|ijro et|youtube da qoy)\s*",
             "",
             music_query_source,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
-        query = re.sub(r"^(?:musiqa|qoshiq|kuy|ashula)\s+", "", query, flags=re.IGNORECASE).strip(" ,.!?")
+        query = re.sub(r"^(?:musiqa|muzika|qoshiq|kuy|ashula|music)\s+", "", query, flags=re.IGNORECASE).strip(" ,.!?")
         if normalize_command(query) in {"ozing bilasan", "farqi yoq", "o zing tanla", ""}:
             query = ""
         return VoiceCommand("music_play", argument=query)
