@@ -20,6 +20,16 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
     raw_value = " ".join(text.strip().split()).replace("’", "'").replace("ʻ", "'")
+    # YouTube music playback: explicit track/genre or Madina's default choice.
+    if any(token in value for token in ("musiqani toxta", "musiqani toxtat", "musiqa toxta", "musiqa toxtat", "qoshiqni toxta", "qoshiqni toxtat")):
+        return VoiceCommand("music_stop")
+    music_request = any(token in value for token in ("musiqa qoy", "musiqa qo'y", "musiqa qoyib ber", "musiqa qo'yib ber", "qoshiq qoy", "qoshiq qo'y", "qoshiq qoyib ber", "qoshiq qo'yib ber", "youtube dan musiqa", "youtubedan musiqa"))
+    if music_request:
+        query = raw_value
+        query = re.sub(r"(?i)^(?:madina[, ]*)?(?:youtube dan |youtubedan )?(?:menga )?(?:bironta |biror )?(?:musiqa|qo'shiq)\s*(?:qo'yib ber|qoyib ber|qo'y|qoy|topib ber)?\s*", "", query).strip(" ,.!?")
+        if not query or normalize_command(query) in {"ozing bilasan", "o zing bilasan", "farqi yoq", "bironta qoy", "bironta qo'y"}:
+            query = ""
+        return VoiceCommand("music_play", argument=query)
     if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
         return VoiceCommand("telegram_send_start")
     # Visible browser control commands.
