@@ -17,6 +17,7 @@ class MadinaAssistant:
         self.ai = AIClient(self.settings)
         self.speech: SpeechOutput | None = None
         self.awaiting_command = False
+        self.telegram_flow: dict[str, str] | None = None
         self.ui_event = ui_event or (lambda _event, _detail="": None)
 
     def _say(self, message: str) -> None:
@@ -65,6 +66,9 @@ class MadinaAssistant:
         elif command.name == "hide":
             self.ui_event("panel", "hide")
             self._say("Qo'shimcha oynani yashirdim.")
+        elif command.name == "telegram_send_start":
+            self.telegram_flow = {"stage": "contact"}
+            self._say("Albatta, jonim. Kimga xabar yuboramiz? Kontakt ismini ayt.")
         elif command.name in {"open_app", "open_folder", "web_search", "open_website", "calculate", "system_info", "battery"}:
             from app.computer.actions import perform_local_action
             try:
@@ -96,7 +100,66 @@ class MadinaAssistant:
                 )
         return True
 
+    def _handle_telegram_phrase(self, phrase: str) -> bool:
+        """Advance the Telegram compose flow; sending always needs explicit approval."""
+        value = normalize_command(phrase)
+        flow = self.telegram_flow or {}
+        stage = flow.get("stage")
+
+        if value in {"bekor", "bekor qil", "yoq", "yoq kerak emas"}:
+            self.telegram_flow = None
+            self._say("Mayli, jonim. Xabar yuborishni bekor qildim.")
+            return True
+
+        if stage == "contact":
+            flow["contact"] = phrase.strip()
+            flow["stage"] = "wait_chat"
+            self._say(
+                f"Yaxshi, {flow['contact']}. Telegramda shu kontakt bilan suhbatni o'zing ochib, "
+                "tayyor bo'lgach 'tayyor' deb ay."
+            )
+            return True
+
+        if stage == "wait_chat":
+            if value not in {"tayyor", "ochdim", "chat ochiq", "ha tayyor"}:
+                self._say("Avval Telegramda kerakli kontakt suhbatini och, keyin 'tayyor' deb ay.")
+                return True
+            flow["stage"] = "message"
+            self._say(f"{flow.get('contact', 'Kontakt')} uchun nima deb yozay?")
+            return True
+
+        if stage == "message":
+            flow["message"] = phrase.strip()
+            flow["stage"] = "confirm"
+            self._say(
+                f"Xabar matni: {flow['message']}. Shu xabarni Telegramdagi "
+                f"{flow.get('contact', 'tanlangan kontakt')} suhbatiga yuboraymi? "
+                "'Ha yubor' desang yuboraman, 'bekor' desang to'xtataman."
+            )
+            return True
+
+        if stage == "confirm":
+            if value not in {"ha yubor", "yubor", "ha", "tasdiqlayman", "jonat"}:
+                self._say("Yuborish uchun aniq 'ha yubor' deb ayt. Bekor qilish uchun 'bekor' de.")
+                return True
+            from app.integrations.telegram_desktop import send_telegram_message
+            try:
+                send_telegram_message(flow.get("message", ""))
+            except Exception as exc:
+                self._say(f"Xabar yuborilmadi, jonim. {exc}")
+                self.telegram_flow = None
+                return True
+            contact = flow.get("contact", "kontakt")
+            self.telegram_flow = None
+            self._say(f"Xabaringni {contact} ga Telegram orqali yubordim.")
+            return True
+
+        self.telegram_flow = None
+        return True
+
     def _handle_phrase(self, phrase: str) -> bool:
+        if self.telegram_flow:
+            return self._handle_telegram_phrase(phrase)
         print(f"Siz: {phrase}")
         if not self.awaiting_command:
             if contains_wake_word(phrase, self.settings.wake_word):
@@ -113,7 +176,7 @@ class MadinaAssistant:
             direct_command = parse_voice_command(phrase)
             if direct_command.name in {
                 "clock", "date", "calendar", "timer_start", "timer_cancel", "timer_help", "hide",
-                "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website"
+                "battery", "system_info", "calculate", "web_search", "open_app", "open_folder", "open_website", "telegram_send_start"
             }:
                 self.ui_event("state", "thinking")
                 return self._execute(phrase)
