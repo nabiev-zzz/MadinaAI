@@ -598,9 +598,6 @@ class MadinaAssistant:
         phrase = str(message).strip()
         if not phrase:
             return
-        if len(phrase) > 4000:
-            self._say("Xabar juda uzun. Iltimos, 4000 belgidan qisqaroq qilib yuboring.")
-            return
         threading.Thread(
             target=self._process_text_input,
             args=(phrase,),
@@ -610,6 +607,9 @@ class MadinaAssistant:
 
     def _process_text_input(self, phrase: str) -> None:
         """Typed input bypasses wake-word detection but shares every other voice route."""
+        if len(phrase) > 4000:
+            self._say("Xabar juda uzun. Iltimos, 4000 belgidan qisqaroq qilib yuboring.")
+            return
         wake_word = getattr(getattr(self, "settings", None), "wake_word", "madina")
         if not contains_wake_word(phrase, wake_word):
             phrase = f"{wake_word} {phrase}"
