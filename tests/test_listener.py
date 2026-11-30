@@ -14,6 +14,22 @@ class WakeWordTests(unittest.TestCase):
     def test_does_not_change_unrelated_words(self):
         self.assertEqual(correct_recognized_text("bugun havo yaxshi"), "bugun havo yaxshi")
 
+    def test_corrects_common_uzbek_music_phrases(self):
+        self.assertEqual(correct_recognized_text("musiqani qoyib ber"), "musiqa qoyib ber")
+        self.assertEqual(correct_recognized_text("musiqani davom et"), "davom et")
+        self.assertEqual(correct_recognized_text("yutubni yop"), "youtube ni yop")
+
+    def test_selects_actionable_vosk_alternative(self):
+        from app.voice.listener import SpeechInput
+        result = {
+            "text": "bugun havo yaxshi",
+            "alternatives": [
+                {"text": "bugun havo yaxshi", "confidence": 0.61},
+                {"text": "musiqani qoyib ber", "confidence": 0.58},
+            ],
+        }
+        self.assertEqual(SpeechInput._choose_hypothesis(result), "musiqa qoyib ber")
+
     def test_wake_word_is_matched_as_a_word(self):
         self.assertTrue(contains_wake_word("Madina, eshityapsanmi?"))
 
