@@ -60,6 +60,8 @@ class MadinaDashboard:
         self.timer_end: float | None = None
         self.timer_done = False
         self.on_timer_finished = None
+        self.on_text_submitted = None
+        self.chat_history: list[tuple[str, str]] = []
         self.subtitle_speaker = "MADINA"
         self.subtitle_text = "Ovozli buyruqingizni kutyapman..."
         self.user_caption = ""
@@ -75,6 +77,28 @@ class MadinaDashboard:
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", self._on_resize)
         self._draw_static()
+        self.chat_frame = tk.Frame(self.root, bg="#10243b", bd=0, highlightthickness=1,
+                                   highlightbackground="#315b82")
+        self.chat_entry = tk.Entry(
+            self.chat_frame, bg="#0b192b", fg="#e6f4ff", insertbackground="#48dcff",
+            relief="flat", bd=0, font=("Segoe UI", 12),
+        )
+        self.chat_entry.pack(side="left", fill="both", expand=True, padx=(12, 8), pady=7)
+        self.chat_entry.insert(0, "Madina bilan yozish...")
+        self.chat_entry.bind("<FocusIn>", self._clear_placeholder)
+        self.chat_entry.bind("<Return>", self._submit_text)
+        self.send_button = tk.Button(
+            self.chat_frame, text="YUBORISH  ➤", command=self._submit_text,
+            bg="#17456a", fg="#e9f7ff", activebackground="#23618d",
+            activeforeground="#ffffff", relief="flat", bd=0,
+            font=("Segoe UI", 9, "bold"), padx=16, cursor="hand2",
+        )
+        self.send_button.pack(side="right", fill="y", padx=5, pady=5)
+        self.chat_window = self.canvas.create_window(
+            *self._p(1100, 938), window=self.chat_frame, width=980, height=44,
+            anchor="center", tags="controls",
+        )
+        self._position_controls()
 
     def _scale(self) -> tuple[float, float]:
         w = max(self.canvas.winfo_width(), 1280)
@@ -96,6 +120,34 @@ class MadinaDashboard:
         if size != self._last_size:
             self._last_size = size
             self._draw_static()
+            self._position_controls()
+
+    def _position_controls(self) -> None:
+        if not hasattr(self, "chat_window") or self._closing:
+            return
+        sx, sy = self._scale()
+        px, py = self._p(1100, 938)
+        self.canvas.coords(self.chat_window, px, py)
+        self.canvas.itemconfigure(
+            self.chat_window, width=max(420, int(980 * sx)),
+            height=max(36, int(44 * sy)),
+        )
+
+    def _clear_placeholder(self, _event=None) -> None:
+        if self.chat_entry.get() == "Madina bilan yozish...":
+            self.chat_entry.delete(0, "end")
+
+    def _submit_text(self, _event=None) -> None:
+        message = self.chat_entry.get().strip()
+        if not message or message == "Madina bilan yozish...":
+            return
+        callback = self.on_text_submitted
+        if callback is None:
+            self.subtitle_speaker = "TIZIM"
+            self.subtitle_text = "Matnli suhbat hozircha ulanmagan."
+            return
+        self.chat_entry.delete(0, "end")
+        callback(message)
 
     def _rect(self, x1, y1, x2, y2, *, fill="", outline="", width=1, tags="dynamic"):
         ax, ay = self._p(x1, y1)
@@ -189,10 +241,16 @@ class MadinaDashboard:
                 elif event in {"subtitle", "assistant_text"}:
                     self.subtitle_speaker = "MADINA"
                     self.subtitle_text = detail.strip()
+                    if detail.strip():
+                        self.chat_history.append(("MADINA", detail.strip()))
+                        self.chat_history = self.chat_history[-8:]
                 elif event in {"heard", "user_text"}:
                     self.user_caption = detail.strip()
                     self.subtitle_speaker = "SIZ"
                     self.subtitle_text = detail.strip()
+                    if detail.strip():
+                        self.chat_history.append(("SIZ", detail.strip()))
+                        self.chat_history = self.chat_history[-8:]
                 elif event == "timer_start":
                     self.timer_end = time.monotonic() + max(1, int(detail))
                     self.timer_done = False
@@ -356,31 +414,38 @@ class MadinaDashboard:
                                    color="#ffffff" if day == now.day else "#9bb1cb",
                                    bold=(day == now.day))
         else:
-            self._card_title(x, y+230, "SYSTEM MODULES")
-            modules = [
-                "VOICE RECOGNITION", "AI REASONING",
-                "BROWSER CONTROL", "MEMORY ENGINE",
-            ]
-            for i, label in enumerate(modules):
-                self._oval(x+31, y+296+i*55, 4, outline=self.MINT, fill=self.MINT)
-                self._text(x+48, y+296+i*55, label, size=9,
-                           color="#a9c6e5", anchor="w", family="Consolas")
+            self._card_title(x, y+230, "RECENT CONVERSATION")
+            if not self.chat_history:
+                self._text(x+24, y+292, "Ovoz yoki matn orqali", size=10,
+                           color="#9ab9d9", anchor="w")
+                self._text(x+24, y+316, "suhbatni boshlang.", size=10,
+                           color="#9ab9d9", anchor="w")
+            for i, (speaker, message) in enumerate(self.chat_history[-6:]):
+                yy = y + 276 + i * 82
+                tint = self.CYAN if speaker == "SIZ" else self.MINT
+                self._text(x+24, yy, speaker, size=9, color=tint,
+                           bold=True, anchor="w", family="Consolas")
+                snippet = message.replace("\n", " ")
+                if len(snippet) > 42:
+                    snippet = snippet[:41].rstrip() + "…"
+                self._text(x+24, yy+23, snippet, size=9,
+                           color="#c4d8ec", anchor="w")
 
     def _draw_subtitles(self) -> None:
         speaker_color = self.CYAN if self.subtitle_speaker == "SIZ" else self.MINT
-        self._text(62, 918, self.subtitle_speaker, size=10, color=speaker_color,
+        self._text(62, 904, self.subtitle_speaker, size=9, color=speaker_color,
                    bold=True, anchor="w", family="Consolas")
         text = self.subtitle_text.strip()
-        if len(text) > 150:
-            text = text[:149].rstrip() + "…"
-        self._text(205, 918, text or " ", size=15, color="#e2f1ff", anchor="w")
+        if len(text) > 115:
+            text = text[:114].rstrip() + "…"
+        self._text(205, 904, text or " ", size=12, color="#e2f1ff", anchor="w")
         if self.user_caption and self.subtitle_speaker == "MADINA":
             previous = self.user_caption
-            if len(previous) > 105:
-                previous = previous[:104].rstrip() + "…"
-            self._text(62, 948, "OXIRGI BUYRUQ", size=8, color="#5e82aa",
+            if len(previous) > 100:
+                previous = previous[:99].rstrip() + "…"
+            self._text(62, 925, "OXIRGI BUYRUQ", size=8, color="#5e82aa",
                        anchor="w", family="Consolas")
-            self._text(205, 948, previous, size=9, color="#7f9dbc", anchor="w")
+            self._text(205, 925, previous, size=9, color="#7f9dbc", anchor="w")
 
     def _draw_timer(self) -> None:
         if self.timer_end is None:
