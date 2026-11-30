@@ -23,6 +23,7 @@ class MadinaDashboard:
         self.panel = "home"
         self.timer_end: float | None = None
         self.timer_done = False
+        self.on_timer_finished = None
         self._build()
 
     def _build(self) -> None:
@@ -75,6 +76,12 @@ class MadinaDashboard:
                     winsound.MessageBeep(winsound.MB_ICONASTERISK)
                 except Exception:
                     pass
+                if self.on_timer_finished is not None:
+                    threading.Thread(
+                        target=self.on_timer_finished,
+                        daemon=True,
+                        name="madina-timer-announcement",
+                    ).start()
         self._animate()
         self.root.after(33, self._poll_events)
 
