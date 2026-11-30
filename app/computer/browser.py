@@ -73,6 +73,49 @@ class BrowserController:
             raise BrowserActionError("Nimani qidirishimni ayting.")
         return self.open("https://www.google.com/search?q=" + quote(query.strip()))
 
+    def play_youtube_music(self, query: str = "") -> str:
+        """Open a YouTube music search, select the first video and verify playback."""
+        from urllib.parse import quote
+
+        search = query.strip() or "relaxing popular music mix"
+        page = self._ensure_page()
+        target = "https://www.youtube.com/results?search_query=" + quote(search)
+        page.goto(target, wait_until="domcontentloaded", timeout=30000)
+        try:
+            video_link = page.locator("ytd-video-renderer a#video-title").first
+            video_link.wait_for(state="visible", timeout=15000)
+            video_link.click(timeout=10000)
+            page.wait_for_url(re.compile(r"youtube\\.com/watch"), timeout=15000)
+            page.wait_for_timeout(2500)
+            video = page.locator("video").first
+            video.wait_for(state="attached", timeout=10000)
+            state = video.evaluate("""async (v) => {
+                v.muted = false;
+                if (v.paused) {
+                    try { await v.play(); } catch (_) {}
+                }
+                return {paused: v.paused, ready: v.readyState, title: document.title};
+            }""")
+            if state.get("paused"):
+                return "YouTube'da video ochildi, ammo ijro boshlanmadi. Sahifadagi Play tugmasini bosish kerak."
+            return "YouTube'da musiqa ijro etilyapti: " + (state.get("title") or search)
+        except Exception as exc:
+            raise BrowserActionError(
+                "YouTube qidiruvi ochildi, lekin videoni avtomatik ijro etib bo'lmadi. "
+                "YouTube natijalaridan videoni qo'lda tanlash mumkin."
+            ) from exc
+
+    def stop_youtube_music(self) -> str:
+        """Pause the currently playing YouTube video without closing the browser."""
+        page = self._ensure_page()
+        if "youtube.com" not in page.url:
+            raise BrowserActionError("Hozir brauzerda YouTube videosi ochiq emas.")
+        video = page.locator("video").first
+        if video.count() == 0:
+            raise BrowserActionError("To'xtatish uchun YouTube videosi topilmadi.")
+        video.evaluate("(v) => v.pause()")
+        return "YouTube musiqasini to'xtatdim."
+
     def read_page(self) -> str:
         page = self._ensure_page()
         try:
@@ -136,6 +179,10 @@ def browser_action(action: str, argument: str = "") -> str:
         return _controller.navigate(argument)
     if action == "browser_search":
         return _controller.search(argument)
+    if action == "music_play":
+        return _controller.play_youtube_music(argument)
+    if action == "music_stop":
+        return _controller.stop_youtube_music()
     if action == "browser_read":
         return _controller.read_page()
     if action == "browser_click_link":
