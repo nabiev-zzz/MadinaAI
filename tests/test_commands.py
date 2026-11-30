@@ -71,6 +71,11 @@ class VoiceCommandTests(unittest.TestCase):
 
     def test_close_youtube_tab(self):
         self.assertEqual(parse_voice_command("YouTubni yop").name, "browser_close_tab")
+        self.assertEqual(parse_voice_command("YouTube ni berkit").name, "browser_close_tab")
+
+    def test_close_chrome_spacing_variants(self):
+        self.assertEqual(parse_voice_command("Chrome ni yop").name, "browser_close")
+        self.assertEqual(parse_voice_command("Google Chromeni yop").name, "browser_close")
 
     def test_open_browser(self):
         command = parse_voice_command("brauzerni och")
