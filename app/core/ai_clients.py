@@ -114,7 +114,7 @@ class AIClient:
         if provider.name == "gemini":
             url = f"{provider.base_url}/{provider.model}:generateContent"
             payload: dict[str, Any] = {
-                "system_instruction": {
+                "systemInstruction": {
                     "parts": [{"text": self.SYSTEM_PROMPT}]
                 },
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
