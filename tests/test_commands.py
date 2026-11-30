@@ -41,6 +41,20 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "music_play")
         self.assertEqual(command.argument, "Imagine Dragons Believer")
 
+    def test_music_play_with_muzika_variant(self):
+        command = parse_voice_command("muzika qo'yib ber")
+        self.assertEqual(command.name, "music_play")
+
+    def test_movie_search_generic(self):
+        command = parse_voice_command("Madina, kino topib ber")
+        self.assertEqual(command.name, "movie_search")
+        self.assertEqual(command.argument, "")
+
+    def test_movie_search_named_title(self):
+        command = parse_voice_command("Interstellar filmini topib ber")
+        self.assertEqual(command.name, "movie_search")
+        self.assertEqual(command.argument, "Interstellar")
+
     def test_music_play_default_choice(self):
         command = parse_voice_command("musiqa qo'yib ber, o'zing bilasan")
         self.assertEqual(command.name, "music_play")
