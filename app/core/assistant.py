@@ -22,7 +22,7 @@ class MadinaAssistant:
             except Exception as exc:
                 print(f"Ovozli javob berilmadi: {exc}")
 
-    def _handle_phrase(self, phrase: str) -> None:
+    def _handle_phrase(self, phrase: str) -> bool:
         print(f"Siz: {phrase}")
         if not self.awaiting_command:
             if contains_wake_word(phrase, self.settings.wake_word):
