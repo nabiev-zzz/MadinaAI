@@ -39,6 +39,14 @@ def parse_voice_command(text: str) -> VoiceCommand:
             movie_query = ""
         return VoiceCommand("movie_search", argument=movie_query)
 
+    # Music transport controls must be checked before music-play intent.
+    if any(token in value for token in ("musiqa", "muzika", "qoshiq", "qoshig", "youtube")) and any(
+        token in value for token in ("toxtat", "toxta", "pauza", "davom et")
+    ):
+        if any(token in value for token in ("davom et", "davom ettir")):
+            return VoiceCommand("music_pause", argument="resume")
+        return VoiceCommand("music_stop")
+
     # Broad music intent. Uzbek suffixes have several spoken/spelled variants:
     # qo'shig'ini -> qoshigini, qo'shiqni -> qoshiqni after apostrophe normalization.
     music_request = re.sub(r"^madina[\s,:-]*", "", value)
@@ -50,27 +58,35 @@ def parse_voice_command(text: str) -> VoiceCommand:
         if any(marker in music_request for marker in ("ozing bilasan", "farqi yoq", "o zing tanla", "biror nima")):
             return VoiceCommand("music_play", argument="")
 
-        # Keep the requested artist/title, removing the action and Uzbek song suffix.
-        music_query_source = re.sub(r"^madina[\s,:-]*", "", raw_value, flags=re.IGNORECASE)
+        # Strip the command phrase even when it appears before the requested title.
+        music_query_source = re.sub(r"^madina[\\s,:-]*", "", raw_value, flags=re.IGNORECASE)
         for char in ("'", "ʻ", "’", "`"):
             music_query_source = music_query_source.replace(char, "")
         query = music_query_source.strip(" ,.!?")
         query = re.sub(
-            r"\s+(?:qoyib\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
-            r"topib\s+ber|top|tanla|ijro\s+et|youtube\s+da\s+qoy)$",
+            r"^(?:(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)(?:ni|ni)?\\s+)?"
+            r"(?:qoyib\\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
+            r"topib\\s+ber|top|tanla|ijro\\s+et|youtube\\s+da\\s+qoy)\\s*",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
+            r"\\s+(?:qoyib\\s+ber|qoyvor|qoy|eshittir|eshit|tinglat|tingla|"
+            r"topib\\s+ber|top|tanla|ijro\\s+et|youtube\\s+da\\s+qoy)$",
+            "",
+            query,
+            flags=re.IGNORECASE,
+        ).strip(" ,.!?")
+        query = re.sub(
+            r"\\s+(?:musiqa(?:ni)?|muzika(?:ni)?|qoshiq(?:ni|ini|i)?|"
             r"qoshig(?:ni|ini|i)?|kuy(?:ni)?|ashula(?:ni)?)$",
             "",
             query,
             flags=re.IGNORECASE,
         ).strip(" ,.!?")
         query = re.sub(
-            r"^(?:menga\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\s+",
+            r"^(?:menga\\s+)?(?:musiqa|muzika|qoshiq|qoshig|kuy|ashula|music)\\s+",
             "",
             query,
             flags=re.IGNORECASE,
