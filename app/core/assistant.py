@@ -267,9 +267,16 @@ class MadinaAssistant:
                 self._say(draft)
                 return
             draft = draft.replace(chr(96) * 3 + "python", "").replace(chr(96) * 3, "").strip()
-            if not draft or len(draft) < 10:
-                self._say("AI to'liq tahrir tayyorlay olmadi. GitHub fayliga tegmadim.")
+            if not draft or len(draft) < 10 or draft == file_data["content"]:
+                self._say("AI yangi va to'liq tahrir tayyorlay olmadi. GitHub fayliga tegmadim.")
                 return
+            if path.lower().endswith(".py"):
+                import ast
+                try:
+                    ast.parse(draft)
+                except SyntaxError as syntax_error:
+                    self._say(f"AI tayyorlagan Python kodi sintaksis tekshiruvidan o'tmadi ({syntax_error.msg}). GitHub'ga yozmadim.")
+                    return
             self.github_flow = {"stage": "confirm_write", "repository": repository, "path": path, "content": draft, "sha": file_data["sha"]}
             self._say(f"{repository} dagi {path} uchun tahrir tayyor. GitHub'ga commit qilib saqlaymi? 'ha githubga saqla' desang yozaman, 'bekor' desang to'xtayman.")
         except Exception as exc:
