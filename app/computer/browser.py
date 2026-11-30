@@ -29,6 +29,8 @@ class BrowserController:
         self.driver: Any | None = None
         self.profile_dir = PROJECT_ROOT / "data" / "chrome_agent_profile"
         self.wait_seconds = 15
+        self.music_queue: list[tuple[str, str]] = []
+        self.music_index = -1
 
     @staticmethod
     def _url(value: str) -> str:
@@ -114,9 +116,32 @@ class BrowserController:
                     "oynasi chiqqan bo'lishi mumkin."
                 ) from last_error
 
+            # Keep a local queue from YouTube search results so "next/previous"
+            # works even when the video is not part of a playlist.
+            results = driver.find_elements(By.CSS_SELECTOR, "ytd-video-renderer a#video-title")
+            queue: list[tuple[str, str]] = []
+            seen: set[str] = set()
+            for item in results:
+                href = item.get_attribute("href") or ""
+                label = (item.get_attribute("title") or item.text or "").strip()
+                if "/watch" in href and href not in seen:
+                    seen.add(href)
+                    queue.append((href, label))
+                if len(queue) >= 20:
+                    break
+            selected_href = first.get_attribute("href") or ""
             title = (first.get_attribute("title") or first.text or search).strip()
-            first.click()
+            if selected_href and "/watch" in selected_href:
+                driver.get(selected_href)
+            else:
+                first.click()
             wait.until(lambda d: "youtube.com/watch" in d.current_url)
+            if queue:
+                self.music_queue = queue
+                self.music_index = next(
+                    (i for i, (href, _label) in enumerate(queue) if href == driver.current_url),
+                    0,
+                )
             video = wait.until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, "video"))
             )
@@ -234,6 +259,48 @@ class BrowserController:
         button.click()
         return "Keyingi videoni ochdim."
 
+    def _move_music_queue(self, step: int) -> str:
+        driver = self._require_driver()
+        if "youtube.com/watch" not in driver.current_url:
+            raise BrowserActionError("YouTube'da hozir ijro etilayotgan video topilmadi.")
+        if not self.music_queue or self.music_index < 0:
+            raise BrowserActionError(
+                "Oldingi/keyingi qo'shiq ro'yxati mavjud emas. Avval Madinadan musiqa qidirishni so'rang."
+            )
+        target = self.music_index + step
+        if target < 0:
+            raise BrowserActionError("Bu ro'yxatda oldingi qo'shiq yo'q.")
+        if target >= len(self.music_queue):
+            raise BrowserActionError("Qidiruv ro'yxatidagi keyingi qo'shiq qolmagan.")
+        href, title = self.music_queue[target]
+        driver.get(href)
+        WebDriverWait(driver, self.wait_seconds).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "video"))
+        )
+        WebDriverWait(driver, self.wait_seconds).until(
+            lambda d: d.execute_script(
+                "const v=document.querySelector('video'); return !!v && v.readyState >= 2;"
+            )
+        )
+        video = driver.find_element(By.CSS_SELECTOR, "video")
+        driver.execute_script(
+            "const v=arguments[0]; v.muted=false; if(v.paused){const p=v.play(); if(p&&p.catch)p.catch(()=>{});}",
+            video,
+        )
+        WebDriverWait(driver, 10).until(
+            lambda d: d.execute_script(
+                "const v=document.querySelector('video'); return !!v && !v.paused && v.readyState >= 2;"
+            )
+        )
+        self.music_index = target
+        return ("Keyingi qo'shiq: " if step > 0 else "Oldingi qo'shiq: ") + (driver.title or title)
+
+    def next_video(self) -> str:
+        return self._move_music_queue(1)
+
+    def previous_video(self) -> str:
+        return self._move_music_queue(-1)
+
     def set_volume(self, percent: int) -> str:
         value = max(0, min(100, int(percent)))
         driver = self._require_driver()
@@ -332,6 +399,8 @@ def browser_action(action: str, argument: str = "") -> str:
         return _controller.pause_play()
     if action == "music_next":
         return _controller.next_video()
+    if action == "music_previous":
+        return _controller.previous_video()
     if action == "music_unmute":
         return _controller.unmute()
     if action == "browser_read":
