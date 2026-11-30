@@ -136,7 +136,9 @@ class MadinaAssistant:
         elif command.name in {"browser_open", "browser_navigate", "browser_search", "browser_read", "browser_click_link", "browser_fill"}:
             self._browser_action(command.name, command.argument)
         elif command.name == "music_play":
-            self._handle_music_request(command.argument or phrase)
+            self._handle_music_request(command.argument or phrase, exact_query=bool(command.argument))
+        elif command.name == "movie_search":
+            self._handle_movie_request(command.argument or phrase)
         elif command.name == "music_stop":
             try:
                 from app.computer.browser import browser_action
@@ -209,27 +211,58 @@ class MadinaAssistant:
                 )
         return True
 
-    def _handle_music_request(self, phrase: str) -> None:
-        """Resolve natural-language music requests to a YouTube search and playback."""
+    def _handle_music_request(self, phrase: str, exact_query: bool = False) -> None:
+        """Search the exact recognized title directly; use AI only for open-ended requests."""
         try:
-            self._say("Tushundim, jonim. Qanday musiqa mos kelishini aniqlayapman.")
-            prompt = (
-                "Sen musiqa so'rovlarini YouTube qidiruviga aylantiradigan intent resolver-san. "
-                "Foydalanuvchi gapidan faqat qidiruv so'rovini chiqar. Janr, til, ijrochi, qo'shiq, "
-                "kayfiyat, vaziyat va davrni saqla. 'O'zing bilasan', 'biror narsa qo'y', "
-                "'meni hayratda qoldir' kabi erkin so'rovlarda mos, ommabop, xavfsiz musiqa tanla. "
-                "Savol berish shart bo'lmasa, savol berma. Faqat YouTube qidiruviga mos qisqa "
-                "so'rovni qaytar; izoh, salomlashish yoki markdown yozma. "
-                "Foydalanuvchi so'rovi: " + phrase
-            )
-            query = self.ai.ask(prompt).strip().strip('"').strip("'")
-            if not query or len(query) > 220:
-                query = "popular relaxing music mix"
+            if exact_query:
+                query = phrase.strip()
+                self._say(f"{query} qo'shig'ini YouTube'dan qidiryapman.")
+            else:
+                self._say("Tushundim, jonim. Senga mos musiqani tanlayapman.")
+                prompt = (
+                    "Choose a suitable music search query for YouTube from the user's request. "
+                    "Preserve any artist, song, genre, language and mood. If the user says choose "
+                    "yourself, return one popular, safe music query. Return only the short query, "
+                    "no explanation. User request: " + phrase
+                )
+                query = self.ai.ask(prompt).strip().strip('"').strip("'") if self.ai.configured_providers() else ""
+                if not query or len(query) > 220 or query.lower().startswith(("ai provayder", "hozir ai")):
+                    query = "popular music hits"
             from app.computer.browser import browser_action
             result = browser_action("music_play", query)
             self._say(result)
         except Exception as exc:
-            self._say(f"Musiqani YouTube'da ochib ijro eta olmadim: {exc}")
+            self._say(f"Musiqani YouTube'da topib ijro eta olmadim: {exc}")
+
+    def _handle_movie_request(self, request: str) -> None:
+        """Find a movie or a legal viewing/trailer option in the visible browser."""
+        try:
+            query = request.strip()
+            if not query:
+                self._say("Qanday janrdagi kino qidiray, jonim?")
+                return
+            generic = normalize_command(query) in {
+                "kino topib ber", "kino top", "eng yaxshi kino", "yaxshi kino",
+                "film topib ber", "film top", "eng yaxshi film", "serial topib ber",
+            }
+            if generic and self.ai.configured_providers():
+                self._say("Senga mos yaxshi film tanlayapman va qidiryapman.")
+                prompt = (
+                    "Choose ONE well-known, highly regarded movie suitable for a general audience. "
+                    "Return only its exact title and release year if known, no explanation. "
+                    "User request: " + request
+                )
+                chosen = self.ai.ask(prompt).strip().strip('"').strip("'")
+                if chosen and len(chosen) <= 180 and not chosen.lower().startswith(("ai provayder", "hozir ai")):
+                    query = chosen
+                else:
+                    query = "best highly rated movies"
+            from app.computer.browser import browser_action
+            search_query = query + " film official trailer legal streaming"
+            result = browser_action("browser_search", search_query)
+            self._say(f"{query} bo'yicha kino qidiruv natijalarini brauzerda ochdim. " + result)
+        except Exception as exc:
+            self._say(f"Kino qidiruvida muammo bo'ldi, jonim: {exc}")
 
     def _handle_telegram_phrase(self, phrase: str) -> bool:
         """Advance the Telegram compose flow; sending always needs explicit approval."""
