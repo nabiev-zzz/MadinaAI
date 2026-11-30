@@ -32,7 +32,7 @@ class SpeechInput:
         self.sample_rate = sample_rate
         self._model = Model(str(self.model_path))
 
-    def listen(self, on_text: Callable[[str], None]) -> None:
+    def listen(self, on_text: Callable[[str], bool | None]) -> None:
         """Listen continuously until interrupted; emit completed phrases."""
         import sounddevice as sd
         from vosk import KaldiRecognizer
@@ -53,4 +53,4 @@ class SpeechInput:
                     result = json.loads(recognizer.Result())
                     phrase = str(result.get("text", "")).strip()
                     if phrase:
-                        on_text(phrase)
+                        if on_text(phrase) is False:\n                            return
