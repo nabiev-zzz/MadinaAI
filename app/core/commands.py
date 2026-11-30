@@ -28,13 +28,13 @@ def parse_voice_command(text: str) -> VoiceCommand:
     if value in {"sahifani oqib ber", "saytni oqib ber", "joriy sahifani oqi", "sahifa matnini oqi"}:
         return VoiceCommand("browser_read")
     if value.startswith(("brauzerda qidir ", "google dan qidir ", "google orqali qidir ")):
-        query = re.sub(r"^(brauzerda qidir|google dan qidir|google orqali qidir)\\s+", "", value)
+        query = re.sub(r"^(brauzerda qidir|google dan qidir|google orqali qidir)\s+", "", value)
         return VoiceCommand("browser_search", argument=query)
     if value.startswith(("saytga kir ", "brauzerda och ", "saytni och ")):
-        target = re.sub(r"^(saytga kir|brauzerda och|saytni och)\\s+", "", raw_value, flags=re.IGNORECASE)
+        target = re.sub(r"^(saytga kir|brauzerda och|saytni och)\s+", "", raw_value, flags=re.IGNORECASE)
         return VoiceCommand("browser_navigate", argument=target.strip())
     if value.startswith(("havolani och ", "brauzerda havolani och ")):
-        target = re.sub(r"^(brauzerda havolani och|havolani och)\\s+", "", raw_value, flags=re.IGNORECASE)
+        target = re.sub(r"^(brauzerda havolani och|havolani och)\s+", "", raw_value, flags=re.IGNORECASE)
         return VoiceCommand("browser_click_link", argument=target.strip())
     if value.startswith("brauzerda maydon "):
         match = re.match(r"^brauzerda maydon (.+?) ga (.+?) yoz$", raw_value, re.IGNORECASE)
