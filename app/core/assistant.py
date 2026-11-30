@@ -79,8 +79,12 @@ class MadinaAssistant:
                     "Natijalar ichidan aynan kerakli odamni tanla, chat ochilgach 'tayyor' de."
                 )
             except Exception as exc:
-                self.telegram_flow = None
-                self._say(f"Telegram kontaktini qidira olmadim, jonim. {exc}")
+                # Keep the flow alive so the user can recover manually.
+                self._say(
+                    f"Telegramni avtomatik qidira olmadim, jonim. {exc} "
+                    "Telegramni o'zing ochib, qidiruvga kontakt ismini yoz. "
+                    "Kerakli chatni ochganingdan keyin 'tayyor' de."
+                )
         elif command.name in {"open_app", "open_folder", "web_search", "open_website", "calculate", "system_info", "battery"}:
             from app.computer.actions import perform_local_action
             try:
@@ -134,8 +138,11 @@ class MadinaAssistant:
                     "Natijalar ichidan aynan kerakli odamni tanla, chat ochilgach 'tayyor' de."
                 )
             except Exception as exc:
-                self._say(f"Kontaktni qidira olmadim, jonim. {exc}")
-                self.telegram_flow = None
+                # Preserve the selected contact and wait_chat stage for manual recovery.
+                self._say(
+                    f"Kontaktni avtomatik qidira olmadim, jonim. {exc} "
+                    "Telegramda kontaktni qo'lda qidirib, chatni och. Keyin 'tayyor' de."
+                )
             return True
 
         if stage == "wait_chat":
