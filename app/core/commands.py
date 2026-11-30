@@ -29,7 +29,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
         match = re.match(r"^github\s+(?:repozitoriy\s+|repo\s+)?([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:haqida|malumot(?:\s+ber)?)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_info", argument=match.group(1))
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar(?:ini)?|fayl tuzilmasi|papkalar(?:ni)?)\s*(?:ko'?rsat|och)?$", value)
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar(?:ini)?|fayl tuzilmasi|papkalar(?:ni)?)\s*(?:ko'?rsat|och)?$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_tree", argument=match.group(1))
         match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+(?:ni\s+)?(?:och|oqib ber)$", raw_value, re.IGNORECASE)
@@ -41,7 +41,7 @@ def parse_voice_command(text: str) -> VoiceCommand:
         match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+yangi fayl\s+(.+?)\s+yarat\s+(.+)$", value)
         if match:
             return VoiceCommand("github_create_file", argument=f"{match.group(1)}|{match.group(2).strip()}|{match.group(3).strip()}")
-        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+ni\s+(?:ochir|ochirib tashla)$", value)
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+fayl\s+(.+?)\s+ni\s+(?:ochir|ochirib tashla)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_delete_file", argument=f"{match.group(1)}|{match.group(2).strip()}")
     # Natural Uzbek requests to find a Telegram contact.
