@@ -17,6 +17,8 @@ class MadinaAssistant:
     def __init__(self, ui_event: Callable[[str, str], None] | None = None) -> None:
         self.settings = Settings.load()
         self.ai = AIClient(self.settings)
+        from app.memory.store import ConversationMemory
+        self.memory = ConversationMemory(PROJECT_ROOT / "data" / "madina_memory.db")
         self.speech: SpeechOutput | None = None
         self.awaiting_command = False
         self.session_timeout_seconds = 300
@@ -44,6 +46,27 @@ class MadinaAssistant:
             except Exception as exc:
                 print(f"Ovozli javob berilmadi: {type(exc).__name__}: {exc}")
         self.ui_event("state", "listening")
+
+    def _ask_with_memory(self, phrase: str) -> str:
+        """Ask AI with recent dialogue and persist both sides of the conversation."""
+        history = self.memory.recent_messages()
+        self.memory.add_message("user", phrase)
+        if history:
+            dialogue = "\n".join(
+                ("Foydalanuvchi" if item["role"] == "user" else "Madina") + ": " + item["content"]
+                for item in history
+            )
+            prompt = (
+                "Quyida oldingi suhbatimiz. Foydalanuvchining yangi gapi shu suhbatning davomi "
+                "bo'lishi mumkin. Oldingi savol va aniqlashtirishlarni hisobga ol. Agar foydalanuvchi "
+                "faqat janr, ism, rang yoki boshqa qisqa javob bersa, uni oldingi savolga bog'la.\n\n"
+                "OLDINGI SUHBAT:\n" + dialogue + "\n\nYANGI GAP:\n" + phrase
+            )
+        else:
+            prompt = phrase
+        answer = self.ai.ask(prompt)
+        self.memory.add_message("assistant", answer)
+        return answer
 
     def notify_timer_finished(self) -> None:
         """Speak when the dashboard timer reaches zero."""
@@ -127,7 +150,7 @@ class MadinaAssistant:
             available = self.ai.configured_providers()
             if available:
                 self.ui_event("ai_provider", self.settings.ai_provider)
-                self._say(self.ai.ask(phrase))
+                self._say(self._ask_with_memory(phrase))
             else:
                 self._say(
                     "Bu savol uchun AI kerak. Provayder kalitlarini .env fayliga "
