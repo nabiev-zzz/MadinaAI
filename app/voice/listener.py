@@ -22,7 +22,7 @@ class SpeechInput:
         self,
         model_path: str | Path,
         sample_rate: int = 16000,
-        blocksize: int = 4000,
+        blocksize: int = 8000,
         buffer_blocks: int = 12,
     ) -> None:
         from vosk import Model
@@ -40,15 +40,14 @@ class SpeechInput:
         from vosk import KaldiRecognizer
 
         audio_queue: queue.Queue[bytes] = queue.Queue(maxsize=max(24, self.buffer_blocks))
-        device_overflow = False
+        device_overflow = threading.Event()
         processing = threading.Event()
 
         def audio_callback(indata, frames, time_info, status) -> None:
-            nonlocal device_overflow
             if processing.is_set():
                 return
             if status and getattr(status, "input_overflow", False):
-                device_overflow = True
+                device_overflow.set()
             chunk = bytes(indata)
             try:
                 audio_queue.put_nowait(chunk)
@@ -79,9 +78,9 @@ class SpeechInput:
                 except queue.Empty:
                     continue
 
-                if device_overflow:
-                    print("Mikrofon band bo'ldi; tinglash davom etmoqda.")
-                    device_overflow = False
+                if device_overflow.is_set():
+                    print("Mikrofon oqimida qisqa uzilish bo'ldi; tinglash davom etmoqda.")
+                    device_overflow.clear()
 
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
