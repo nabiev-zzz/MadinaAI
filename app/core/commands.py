@@ -19,6 +19,8 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
+    if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
+        return VoiceCommand("telegram_send_start")
     if any(p in value for p in ("soat necha", "soat nechi", "soat nechchi", "soat nechta", "vaqtni ayt", "vaqt necha", "soatni korsat")):
         return VoiceCommand("clock")
     if any(p in value for p in ("kalendar", "oylik jadval")): return VoiceCommand("calendar")
