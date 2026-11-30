@@ -20,7 +20,8 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
     if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
-        return VoiceCommand("telegram_send_start")    # GitHub voice commands: repository discovery, inspection and safe file editing.
+        return VoiceCommand("telegram_send_start")
+    # GitHub voice commands: repository discovery, inspection and safe file editing.
     if value in {"github repolarim", "githubdagi repolarim", "github repositorylarim", "githubdagi repositorylarim"}:
         return VoiceCommand("github_list")
     if value.startswith("github "):
