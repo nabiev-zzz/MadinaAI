@@ -19,7 +19,7 @@ class Settings:
     ai_provider: str = "gemini"
     ai_fallbacks: tuple[str, ...] = ("openrouter",)
     ai_timeout: int = 25
-    ai_max_tokens: int = 700
+    ai_max_tokens: int = 350
     gemini_model: str = "gemini-2.5-flash"
     openrouter_model: str = "openai/gpt-oss-20b"
 
@@ -42,7 +42,7 @@ class Settings:
             ai_provider=os.getenv("MADINA_AI_PROVIDER", "gemini").strip().lower(),
             ai_fallbacks=fallbacks,
             ai_timeout=max(5, min(90, int(os.getenv("MADINA_AI_TIMEOUT", "25")))),
-            ai_max_tokens=max(64, min(4096, int(os.getenv("MADINA_AI_MAX_TOKENS", "700")))),
+            ai_max_tokens=max(64, min(4096, int(os.getenv("MADINA_AI_MAX_TOKENS", "350")))),
             gemini_model=os.getenv("MADINA_GEMINI_MODEL", "gemini-2.5-flash").strip(),
             openrouter_model=os.getenv("MADINA_OPENROUTER_MODEL", "openai/gpt-oss-20b").strip(),
         )
