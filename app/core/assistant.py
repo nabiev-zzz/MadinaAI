@@ -25,6 +25,7 @@ class MadinaAssistant:
         self.session_expires_at = 0.0
         self.telegram_flow: dict[str, str] | None = None
         self.github_flow: dict[str, str] | None = None
+        self.book_reading: dict | None = None
         self.ui_event = ui_event or (lambda _event, _detail="": None)
 
     def _say(self, message: str) -> None:
@@ -411,6 +412,96 @@ class MadinaAssistant:
         self._say("Tahrir tayyor turibdi. Saqlash uchun 'ha githubga saqla', bekor qilish uchun 'bekor' de.")
         return True
 
+    def _load_book_for_reading(self, title: str) -> None:
+        try:
+            from app.integrations.book_reader import search_book, make_reading_chunks
+            book = search_book(title)
+            chunks = make_reading_chunks(book.text)
+            if not chunks:
+                self.book_reading = None
+                self._say("Kitob matnidan o'qish uchun bo'lim topilmadi.")
+                return
+            self.book_reading = {
+                "title": book.title,
+                "authors": book.authors,
+                "language": book.language,
+                "url": book.url,
+                "chunks": chunks,
+                "index": 0,
+            }
+            self._say(
+                f"Internetdan {book.title} kitobining ochiq matnli nusxasini topdim. "
+                f"Muallif: {book.authors}. Til kodi: {book.language}. "
+                "Hozir birinchi qismini o'qib beraman."
+            )
+            self._read_next_book_chunk()
+        except Exception as exc:
+            self.book_reading = None
+            self._say(str(exc))
+
+    def _read_next_book_chunk(self) -> None:
+        state = self.book_reading
+        if not state:
+            self._say("Hozir kitob o'qish rejimi faol emas.")
+            return
+        chunks = state["chunks"]
+        index = state["index"]
+        if index >= len(chunks):
+            title = state["title"]
+            self.book_reading = None
+            self._say(f"{title} kitobining topilgan to'liq ochiq matnini o'qib tugatdim.")
+            return
+        state["index"] = index + 1
+        self._say(f"{chunks[index]} ")
+        remaining = len(chunks) - state["index"]
+        if remaining:
+            self._say(
+                f"{state['title']} kitobining {index + 1}-qismi tugadi. "
+                "Davom ettirish uchun 'davom et', to'xtatish uchun 'kitobni to'xta' de."
+            )
+        else:
+            title = state["title"]
+            self.book_reading = None
+            self._say(f"{title} kitobini o'qib tugatdim.")
+
+    def _handle_book_phrase(self, phrase: str) -> bool:
+        value = normalize_command(phrase)
+        if self.book_reading and self.book_reading.get("stage") == "title":
+            self._load_book_for_reading(phrase.strip())
+            return True
+        if self.book_reading:
+            if value in {"davom et", "davom ettir", "keyingi qism", "oqishni davom et", "o'qishni davom et", "ha"}:
+                self._read_next_book_chunk()
+                return True
+            if value in {"kitobni toxta", "oqishni toxta", "o'qishni to'xta", "toxta", "toxtat", "bekor", "bekor qil"}:
+                self.book_reading = None
+                self._say("Kitob o'qishni to'xtatdim, jonim.")
+                return True
+
+        lowered = phrase.lower()
+        read_intent = any(term in lowered for term in ("o'qib ber", "oqib ber", "o'qishni boshla", "oqishni boshla"))
+        if "kitob" not in lowered and "asar" not in lowered:
+            return False
+        if not read_intent:
+            return False
+
+        title = ""
+        patterns = (
+            r"(.+?)\\s+kitob(?:ini|ni)?\\s+(?:o['ʻ’]?qib|oqib)\\s+ber",
+            r"(?:kitob(?:ni)?|asar(?:ni)?)\\s+(.+?)\\s+(?:o['ʻ’]?qib|oqib)\\s+ber",
+        )
+        for pattern in patterns:
+            match = re.search(pattern, phrase, re.IGNORECASE)
+            if match:
+                title = match.group(1).strip(" ,.!?")
+                break
+        if not title:
+            self.book_reading = {"stage": "title"}
+            self._say("Albatta. Qaysi kitobni o'qib beray? Kitob nomini ayt.")
+            return True
+        self._load_book_for_reading(title)
+        return True
+
     def _handle_phrase(self, phrase: str) -> bool:
         """Require one wake word, then keep the voice session open for 5 minutes of inactivity."""
         now = time.monotonic()
@@ -453,6 +544,8 @@ class MadinaAssistant:
             keep_listening = self._handle_github_phrase(phrase)
         elif self.telegram_flow:
             keep_listening = self._handle_telegram_phrase(phrase)
+        elif self._handle_book_phrase(phrase):
+            keep_listening = True
         else:
             print(f"Siz: {phrase}")
             self.ui_event("state", "thinking")
