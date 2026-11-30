@@ -50,7 +50,7 @@ class MadinaAssistant:
             self._say("Xayr. Tinglashni to'xtatdim.")
             return False
         if command.name == "greeting":
-            self._say("Va alaykum assalom. Sizga qanday yordam beray?")
+            self._say("Va alaykum assalom, azizim. Qalaysan? Nima yordam beray?")
         elif command.name == "clock":
             self.ui_event("panel", "clock")
             self._say(f"Hozir soat {now.hour:02d}:{now.minute:02d}.")
@@ -87,7 +87,6 @@ class MadinaAssistant:
         else:
             available = self.ai.configured_providers()
             if available:
-                self._say("Savolingizni AI orqali tahlil qilyapman.")
                 self.ui_event("ai_provider", self.settings.ai_provider)
                 self._say(self.ai.ask(phrase))
             else:
@@ -108,7 +107,7 @@ class MadinaAssistant:
                     self.awaiting_command = False
                     self.ui_event("state", "thinking")
                     return self._execute(remainder)
-                self._say("Eshitaman.")
+                self._say("Ha, jonim, eshitaman.")
                 return True
 
             direct_command = parse_voice_command(phrase)
@@ -158,7 +157,7 @@ class MadinaAssistant:
             return
         try:
             speech_input = SpeechInput(model_path)
-            self._say("Madina tayyor. Meni Madina deb chaqiring.")
+            self._say("Men tayyorman, jonim. 'Madina' deb chaqirsang, darrov eshitaman.")
             self.ui_event("state", "listening")
             speech_input.listen(self._handle_phrase)
         except KeyboardInterrupt:
