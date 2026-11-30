@@ -23,12 +23,15 @@ def parse_voice_command(text: str) -> VoiceCommand:
     if value.startswith(("telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yoz", "telegram orqali xabar yubor")):
         return VoiceCommand("telegram_send_start")
     # GitHub voice commands: repository discovery, inspection and safe file editing.
-    if value in {"github repolarim", "githubdagi repolarim", "github repositorylarim", "githubdagi repositorylarim"}:
+    if value in {"github repolarim", "githubdagi repolarim", "github repositorylarim", "githubdagi repositorylarim", "github repolarimni korsat", "github repositorylarimni korsat"}:
         return VoiceCommand("github_list")
     if value.startswith("github "):
         match = re.match(r"^github\s+(?:repozitoriy\s+|repo\s+)?([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:haqida|malumot(?:\s+ber)?)$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_info", argument=match.group(1))
+        match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:ni\s+)?och$", raw_value, re.IGNORECASE)
+        if match:
+            return VoiceCommand("github_open", argument=match.group(1))
         match = re.match(r"^github\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\s+(?:fayllar(?:ini)?|fayl tuzilmasi|papkalar(?:ni)?)\s*(?:ko'?rsat|och)?$", raw_value, re.IGNORECASE)
         if match:
             return VoiceCommand("github_tree", argument=match.group(1))
