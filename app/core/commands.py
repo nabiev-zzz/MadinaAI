@@ -19,7 +19,7 @@ _NUMBER_WORDS = {"bir":1,"ikki":2,"uch":3,"tort":4,"besh":5,"olti":6,"yetti":7,"
 
 def parse_voice_command(text: str) -> VoiceCommand:
     value = normalize_command(text)
-    if any(p in value for p in ("soat nechi", "soat nechchi", "soat nechi boldi", "vaqtni ayt", "soatni korsat")):
+    if any(p in value for p in ("soat necha", "soat nechi", "soat nechchi", "soat nechta", "vaqtni ayt", "vaqt necha", "soatni korsat")):
         return VoiceCommand("clock")
     if any(p in value for p in ("kalendar", "oylik jadval")): return VoiceCommand("calendar")
     if any(p in value for p in ("bugun sana", "bugungi sana", "qaysi kun", "hafta kuni")): return VoiceCommand("date")
