@@ -60,6 +60,17 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.name, "music_play")
         self.assertEqual(command.argument, "")
 
+    def test_music_next_previous_commands(self):
+        self.assertEqual(parse_voice_command("keyingisi").name, "music_next")
+        self.assertEqual(parse_voice_command("keyingi qo'shiq").name, "music_next")
+        self.assertEqual(parse_voice_command("oldingisi").name, "music_previous")
+        self.assertEqual(parse_voice_command("oldingi qo'shiq").name, "music_previous")
+
+    def test_language_music_commands(self):
+        self.assertEqual(parse_voice_command("o'zbekcha musiqa qo'y").argument, "Uzbek music songs")
+        self.assertEqual(parse_voice_command("inglizcha musiqa qo'y").argument, "English music songs")
+        self.assertEqual(parse_voice_command("ruscha musiqa qo'y").argument, "Russian music songs")
+
     def test_music_stop(self):
         self.assertEqual(parse_voice_command("musiqani to'xtat").name, "music_stop")
 
