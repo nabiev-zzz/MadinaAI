@@ -1,20 +1,20 @@
+from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
-from app.computer.word_writer import WordWriter
 from app.core.settings import PROJECT_ROOT, Settings
 from app.voice.listener import SpeechInput, contains_wake_word
 from app.voice.speech import SpeechOutput, check_microphone
 
 
 class MadinaAssistant:
-    """Local, wake-word-controlled voice assistant with offline Word dictation."""
+    """Voice-first assistant with safe visual clock and calendar panels."""
 
-    def __init__(self) -> None:
+    def __init__(self, ui_event: Callable[[str, str], None] | None = None) -> None:
         self.settings = Settings.load()
         self.speech: SpeechOutput | None = None
         self.awaiting_command = False
-        self.dictation_mode = False
-        self.word_writer = WordWriter()
+        self.ui_event = ui_event or (lambda _event, _detail="": None)
 
     def _say(self, message: str) -> None:
         print(f"Madina: {message}")
@@ -26,110 +26,47 @@ class MadinaAssistant:
 
     @staticmethod
     def _normalize_command(phrase: str) -> str:
-        return (
-            phrase.lower().strip()
-            .replace("'", "")
-            .replace("ʻ", "")
-            .replace("’", "")
-        )
+        return " ".join(phrase.lower().strip().replace("'", "").replace("ʻ", "").replace("’", "").split())
 
     def _handle_phrase(self, phrase: str) -> bool:
         print(f"Siz: {phrase}")
         normalized = self._normalize_command(phrase)
-
-        # In dictation mode, every recognized phrase is appended to the open DOCX.
-        if self.dictation_mode:
-            if normalized in {
-                "yozishni toxta", "yozishni toxtat", "dictation stop",
-                "yozishni yakunla", "bas",
-            }:
-                self.dictation_mode = False
-                path = self.word_writer.save()
-                self._say("Yozish to'xtatildi. Hujjat saqlandi.")
-                print(f"Word hujjati: {path}")
-                return True
-
-            try:
-                path = self.word_writer.append_text(phrase)
-                print(f"Hujjatga yozildi: {phrase}")
-                print(f"Saqlandi: {path}")
-            except Exception as exc:
-                self.dictation_mode = False
-                self._say("Hujjatga yozishda xatolik yuz berdi.")
-                print(f"Word xatosi: {exc}")
-            return True
-
         if not self.awaiting_command:
             if contains_wake_word(phrase, self.settings.wake_word):
                 self.awaiting_command = True
-                self._say("Eshitaman. Qanday yordam beray?")
+                self._say("Eshitaman.")
             return True
 
         self.awaiting_command = False
-
         if normalized in {"toxta", "toxtat", "chiq", "yakunla", "xayr"}:
-            self._say("Xayr. Madina tinglashni to'xtatdi.")
+            self._say("Xayr. Tinglashni to'xtatdim.")
             return False
-
         if normalized in {"salom", "assalomu alaykum"}:
             self._say("Va alaykum assalom!")
-            return True
-
-        if normalized in {
-            "wordni och", "word och", "word dasturini och",
-            "wordda yangi hujjat yarat", "yangi word hujjat yarat",
-        }:
-            try:
-                path = self.word_writer.create_document(open_in_word=True)
-                self._say("Word hujjatini yaratdim. Yozishni boshlash uchun Madina deb, keyin yozishni boshla deng.")
-                print(f"Yangi hujjat: {path}")
-            except Exception as exc:
-                self._say("Word hujjatini yaratib bo'lmadi.")
-                print(f"Word xatosi: {exc}")
-            return True
-
-        if normalized in {"yozishni boshla", "matn yozishni boshla", "diktovkani boshla"}:
-            try:
-                if self.word_writer.path is None:
-                    path = self.word_writer.create_document(open_in_word=True)
-                    print(f"Yangi hujjat: {path}")
-                self.dictation_mode = True
-                self._say("Diktovka boshlandi. Gapiring. Tugatish uchun yozishni to'xta deng.")
-            except Exception as exc:
-                self._say("Diktovkani boshlay olmadim.")
-                print(f"Word xatosi: {exc}")
-            return True
-
-        if normalized in {"hujjatni saqla", "wordni saqla", "saqla"}:
-            try:
-                path = self.word_writer.save()
-                self._say("Hujjat saqlandi.")
-                print(f"Word hujjati: {path}")
-            except Exception as exc:
-                self._say("Hozircha saqlanadigan hujjat yo'q.")
-                print(f"Word xatosi: {exc}")
-            return True
-
-        self._say("Gappingizni eshitdim, lekin bu buyruq hali bajarishga ulanmagan.")
-        print("Tanishilgan matn:", phrase)
+        elif any(p in normalized for p in ("soat nechi", "soat nechchi", "vaqtni ayt", "soatni korsat")):
+            now = datetime.now()
+            self.ui_event("clock", "")
+            self._say(f"Hozir soat {now.hour:02d}:{now.minute:02d}.")
+        elif any(p in normalized for p in ("kalendarni korsat", "kalendarni och", "kalendar")):
+            self.ui_event("calendar", "")
+            now = datetime.now()
+            self._say(f"{now.year}-yil, {now.month}-oy kalendarini ko'rsatdim.")
+        elif any(p in normalized for p in ("oynani yop", "ekranni tozala", "yashir")):
+            self.ui_event("hide", "")
+            self._say("Oynani yopdim.")
+        else:
+            self._say("Bu buyruq hali ulanmagan. Yangi imkoniyatlarni bosqichma-bosqich qo'shamiz.")
         return True
 
     def run(self) -> None:
         print("MADINA AI — ovozli yordamchi")
         print(f"Til: {self.settings.language}")
         print(f"Uyg'onish so'zi: {self.settings.wake_word}")
-
         try:
-            self.speech = SpeechOutput(
-                rate=self.settings.tts_rate,
-                volume=self.settings.tts_volume,
-            )
+            self.speech = SpeechOutput(rate=self.settings.tts_rate, volume=self.settings.tts_volume)
             print(f"Mahalliy ovoz: {self.speech.voice_name}")
             if not self.speech.uzbek_voice_available:
-                print(
-                    "ESLATMA: Windows'da o'zbekcha offline ovoz topilmadi. "
-                    "Mahalliy ovoz ishlatiladi, ammo talaffuz sof o'zbekcha bo'lmasligi mumkin."
-                )
+                print("ESLATMA: O'zbekcha Windows ovozi topilmadi; talaffuz o'zbekcha bo'lmasligi mumkin.")
         except Exception as exc:
             print(f"Ovoz chiqarish ishga tushmadi: {exc}")
 
@@ -138,6 +75,7 @@ class MadinaAssistant:
         if microphone.device_name:
             print(f"Mikrofon qurilmasi: {microphone.device_name}")
         if not microphone.available:
+            self.ui_event("status", "Mikrofon topilmadi")
             return
 
         model_path = Path(self.settings.vosk_model_path)
@@ -145,26 +83,17 @@ class MadinaAssistant:
             model_path = PROJECT_ROOT / model_path
         if not model_path.is_dir():
             print(f"O'zbekcha nutq modeli topilmadi: {model_path}")
+            self.ui_event("status", "O'zbekcha nutq modeli topilmadi")
             return
-
         try:
             speech_input = SpeechInput(model_path)
-        except Exception as exc:
-            print(f"Nutq modelini yuklab bo'lmadi: {exc}")
-            return
-
-        self._say("Madina tayyor. Meni Madina deb chaqiring.")
-        try:
+            self._say("Madina tayyor. Meni Madina deb chaqiring.")
+            self.ui_event("status", "Sizni tinglayapman")
             speech_input.listen(self._handle_phrase)
         except KeyboardInterrupt:
-            print("\nTinglash foydalanuvchi tomonidan to'xtatildi.")
+            print("Tinglash to'xtatildi.")
         except Exception as exc:
             print(f"Mikrofon tinglashda xatolik: {exc}")
+            self.ui_event("status", "Mikrofon xatosi")
         finally:
-            if self.dictation_mode:
-                try:
-                    self.word_writer.save()
-                    print("Ochiq Word hujjati avtomatik saqlandi.")
-                except Exception:
-                    pass
-            print("MADINA AI to'xtadi.")
+            self.ui_event("status", "Madina to'xtadi")
