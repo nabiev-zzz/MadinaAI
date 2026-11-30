@@ -242,8 +242,8 @@ class MadinaAssistant:
                 self._say("Qanday janrdagi kino qidiray, jonim?")
                 return
             generic = normalize_command(query) in {
-                "kino topib ber", "kino top", "eng yaxshi kino", "yaxshi kino",
-                "film topib ber", "film top", "eng yaxshi film", "serial topib ber",
+                "kino topib ber", "kino top", "eng yaxshi", "yaxshi", "birorta", "biror",
+                "eng yaxshi kino", "yaxshi kino", "film topib ber", "film top", "eng yaxshi film", "serial topib ber",
             }
             if generic and self.ai.configured_providers():
                 self._say("Senga mos yaxshi film tanlayapman va qidiryapman.")
