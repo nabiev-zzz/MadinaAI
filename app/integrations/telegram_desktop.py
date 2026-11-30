@@ -54,3 +54,32 @@ def send_telegram_message(message: str) -> None:
     pyperclip.copy(text)
     pyautogui.hotkey("ctrl", "v")
     pyautogui.press("enter")
+
+
+def search_telegram_contact(contact: str) -> None:
+    """Search Telegram Desktop for a contact; leave result selection to the user."""
+    name = contact.strip()
+    if not name:
+        raise ValueError("Kontakt ismi aytilmadi.")
+    try:
+        import pyautogui
+        import pygetwindow
+        import pyperclip
+    except ImportError as exc:
+        raise RuntimeError("Telegram boshqaruvi uchun kerakli paketlar o'rnatilmagan.") from exc
+
+    active = pygetwindow.getActiveWindow()
+    title = (getattr(active, "title", "") or "").lower()
+    if "telegram" not in title:
+        open_telegram()
+        pyautogui.sleep(2)
+        active = pygetwindow.getActiveWindow()
+        title = (getattr(active, "title", "") or "").lower()
+    if "telegram" not in title:
+        raise RuntimeError("Telegram oynasi ochilmadi yoki faol emas.")
+
+    pyautogui.hotkey("ctrl", "k")
+    pyautogui.sleep(0.4)
+    pyperclip.copy(name)
+    pyautogui.hotkey("ctrl", "v")
+    pyautogui.sleep(1.2)
