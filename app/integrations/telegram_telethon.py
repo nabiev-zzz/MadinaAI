@@ -7,7 +7,10 @@ All public methods are async. Never log API credentials, login codes,
 """
 from __future__ import annotations
 
+import asyncio
 import os
+import threading
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -330,3 +333,104 @@ class TelegramTelethonClient:
             raise TelegramTelethonError(
                 f"Telegram ulanishini yopishda xato: {type(exc).__name__}"
             ) from exc
+
+
+class TelegramTelethonRuntime:
+    """Run one Telethon client on a dedicated asyncio loop for sync voice handlers."""
+
+    _ALLOWED_METHODS = {
+        "connect",
+        "request_login_code",
+        "complete_login",
+        "complete_two_factor_login",
+        "get_dialogs",
+        "get_contacts",
+        "get_history",
+        "search_messages",
+        "send_message",
+        "listen_new_messages",
+    }
+
+    def __init__(
+        self,
+        session_path: str | Path | None = None,
+        client_factory: Callable[..., Any] | None = None,
+        call_timeout: float = 45.0,
+    ) -> None:
+        self.session_path = session_path
+        self.client_factory = client_factory
+        self.call_timeout = max(1.0, float(call_timeout))
+        self._loop = asyncio.new_event_loop()
+        self._ready = threading.Event()
+        self._closed = False
+        self._client: TelegramTelethonClient | None = None
+        self._thread = threading.Thread(
+            target=self._run_loop,
+            name="madina-telegram-telethon",
+            daemon=True,
+        )
+        self._thread.start()
+        if not self._ready.wait(timeout=5):
+            self._closed = True
+            raise TelegramTelethonError("Telegram xizmatining fon oqimi ishga tushmadi.")
+
+    def _run_loop(self) -> None:
+        asyncio.set_event_loop(self._loop)
+        self._ready.set()
+        try:
+            self._loop.run_forever()
+        finally:
+            pending = asyncio.all_tasks(self._loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                self._loop.run_until_complete(
+                    asyncio.gather(*pending, return_exceptions=True)
+                )
+            self._loop.close()
+
+    async def _invoke(self, method_name: str, *args: Any, **kwargs: Any) -> Any:
+        if self._client is None:
+            self._client = TelegramTelethonClient(
+                session_path=self.session_path,
+                client_factory=self.client_factory,
+            )
+        method = getattr(self._client, method_name)
+        return await method(*args, **kwargs)
+
+    def call(self, method_name: str, *args: Any, **kwargs: Any) -> Any:
+        """Call an allowed async client method from the synchronous assistant."""
+        if self._closed:
+            raise TelegramTelethonError("Telegram fon xizmati yopilgan.")
+        if method_name not in self._ALLOWED_METHODS:
+            raise TelegramTelethonError("Telegram amali ruxsat etilmagan.")
+
+        future = asyncio.run_coroutine_threadsafe(
+            self._invoke(method_name, *args, **kwargs),
+            self._loop,
+        )
+        try:
+            return future.result(timeout=self.call_timeout)
+        except FutureTimeoutError as exc:
+            future.cancel()
+            raise TelegramTelethonError(
+                "Telegram serveridan javob olish vaqti tugadi."
+            ) from exc
+
+    def close(self) -> None:
+        """Disconnect the client and stop the dedicated event loop."""
+        if self._closed:
+            return
+        if self._client is not None:
+            try:
+                future = asyncio.run_coroutine_threadsafe(
+                    self._client.disconnect(),
+                    self._loop,
+                )
+                future.result(timeout=min(self.call_timeout, 10.0))
+            except Exception:
+                pass
+        self._closed = True
+        self._loop.call_soon_threadsafe(self._loop.stop)
+        if threading.current_thread() is not self._thread:
+            self._thread.join(timeout=5)
