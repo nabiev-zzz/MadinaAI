@@ -205,13 +205,13 @@ def parse_voice_command(text: str) -> VoiceCommand:
     if value in {"telegram akkauntdan xabar yubor", "telegram akkauntimdan xabar yubor", "telegram user akkauntdan xabar yubor"}:
         return VoiceCommand("telegram_user_send_start")
     history_match = re.match(
-        r"^telegram\\s+(?:chat\\s+)?([@a-z0-9_+-]+)\\s+(?:chat\\s+)?(?:tarixini|xabarlarini)\\s+(?:oqi|korsat|oqib ber)$",
+        r"^telegram\s+(?:chat\s+)?([@a-z0-9_+-]+)\s+(?:chat\s+)?(?:tarixini|xabarlarini)\s+(?:oqi|korsat|oqib ber)$",
         value,
     )
     if history_match:
         return VoiceCommand("telegram_user_history", argument=history_match.group(1))
     search_match = re.match(
-        r"^telegram\\s+(?:chat\\s+)?([@a-z0-9_+-]+)\\s+(?:ichida|da)\\s+(.+?)\\s+(?:qidir|izla)$",
+        r"^telegram\s+(?:chat\s+)?([@a-z0-9_+-]+)\s+(?:ichida|da)\s+(.+?)\s+(?:qidir|izla)$",
         value,
     )
     if search_match:
