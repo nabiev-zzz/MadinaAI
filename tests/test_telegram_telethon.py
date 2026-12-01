@@ -189,6 +189,18 @@ class TelegramTelethonTests(unittest.IsolatedAsyncioTestCase):
             runtime.close()
         self.assertFalse(self.fake_client.connected)
 
+    async def test_stop_listening_removes_registered_handler(self):
+        await self.client.connect()
+        self.fake_client.authorized = True
+
+        async def callback(_message):
+            return None
+
+        await self.client.listen_new_messages(callback)
+        self.assertEqual(len(self.fake_client.handlers), 1)
+        await self.client.stop_listening()
+        self.assertEqual(len(self.fake_client.handlers), 0)
+
     async def test_disconnect(self):
         await self.client.connect()
         await self.client.disconnect()
