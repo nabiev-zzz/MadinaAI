@@ -236,6 +236,8 @@ class MadinaDashboard:
                     break
                 if event == "state":
                     self.state = detail
+                elif event == "secure_input":
+                    self.chat_entry.configure(show="*" if detail == "on" else "")
                 elif event == "panel":
                     self.panel = "home" if detail == "hide" else detail
                 elif event in {"subtitle", "assistant_text"}:
