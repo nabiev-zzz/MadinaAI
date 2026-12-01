@@ -25,6 +25,8 @@ class MadinaAssistant:
         self.session_timeout_seconds = 300
         self.session_expires_at = 0.0
         self.telegram_flow: dict[str, str] | None = None
+        self.telegram_user_flow: dict[str, str] | None = None
+        self.telegram_user_runtime = None
         self.github_flow: dict[str, str] | None = None
         self.book_reading: dict | None = None
         self._input_lock = threading.RLock()
@@ -188,6 +190,18 @@ class MadinaAssistant:
         elif command.name == "hide":
             self.ui_event("panel", "hide")
             self._say("Qo'shimcha oynani yashirdim.")
+        elif command.name == "telegram_user_login":
+            self.telegram_user_flow = {"stage": "phone"}
+            self.ui_event("secure_input", "on")
+            self._say(
+                "Telegram akkauntingizga xavfsiz ulanamiz. Telefon raqamingizni "
+                "pastdagi matn maydoniga yozing. Login kodi va ikki bosqichli "
+                "parolni ham faqat matn maydoniga kiriting, ovoz chiqarib aytmang."
+            )
+        elif command.name == "telegram_user_dialogs":
+            self._show_telegram_user_items("get_dialogs", "Oxirgi Telegram chatlaringiz", 15)
+        elif command.name == "telegram_user_contacts":
+            self._show_telegram_user_items("get_contacts", "Telegram kontaktlaringiz", 20)
         elif command.name == "telegram_send_start":
             self.telegram_flow = {"stage": "contact"}
             self._say("Albatta, jonim. Kimga xabar yuboramiz? Kontakt ismini ayt.")
@@ -290,6 +304,95 @@ class MadinaAssistant:
             self._say(f"{query} bo'yicha kino qidiruv natijalarini brauzerda ochdim. " + result)
         except Exception as exc:
             self._say(f"Kino qidiruvida muammo bo'ldi, jonim: {exc}")
+
+    def _telegram_user_call(self, method_name: str, *args, **kwargs):
+        """Use the isolated Telethon event-loop thread from synchronous voice code."""
+        runtime = getattr(self, "telegram_user_runtime", None)
+        if runtime is None:
+            from app.integrations.telegram_telethon import TelegramTelethonRuntime
+            runtime = TelegramTelethonRuntime()
+            self.telegram_user_runtime = runtime
+        return runtime.call(method_name, *args, **kwargs)
+
+    def _show_telegram_user_items(self, method_name: str, title: str, limit: int) -> None:
+        """Display a small, readable account-owned chat or contact list."""
+        try:
+            items = self._telegram_user_call(method_name, limit=limit)
+        except Exception as exc:
+            from app.integrations.telegram_telethon import TelegramTelethonError
+            detail = str(exc) if isinstance(exc, TelegramTelethonError) else type(exc).__name__
+            self._say(f"{title}ni olib bo'lmadi: {detail}")
+            return
+
+        if not items:
+            self._say(f"{title} bo'sh.")
+            return
+
+        lines = []
+        for index, item in enumerate(items[:10], start=1):
+            name = str(item.get("name") or "Nomsiz")
+            username = item.get("username")
+            unread = int(item.get("unread_count") or 0)
+            suffix = f" (@{username})" if username else ""
+            if method_name == "get_dialogs" and unread:
+                suffix += f", {unread} ta o'qilmagan"
+            lines.append(f"{index}. {name}{suffix}")
+        self._say(title + ":\n" + "\n".join(lines))
+
+    def _handle_telegram_user_phrase(self, phrase: str) -> bool:
+        """Handle private login input without echoing it into captions or AI memory."""
+        flow = getattr(self, "telegram_user_flow", None) or {}
+        stage = flow.get("stage")
+        value = normalize_command(phrase)
+
+        if value in {"bekor", "bekor qil", "cancel"}:
+            self.telegram_user_flow = None
+            self.ui_event("secure_input", "off")
+            self._say("Telegram akkauntiga ulanish jarayoni bekor qilindi.")
+            return True
+
+        try:
+            if stage == "phone":
+                result = self._telegram_user_call("request_login_code", phrase.strip())
+                flow["stage"] = "login_code"
+                self._say(
+                    str(result) + " Kodni pastdagi matn maydoniga yozing. "
+                    "Kodni ovoz chiqarib aytmang."
+                )
+                return True
+
+            if stage == "login_code":
+                result = self._telegram_user_call("complete_login", phrase.strip())
+                if result == "TWO_FACTOR_REQUIRED":
+                    flow["stage"] = "two_factor"
+                    self._say(
+                        "Telegram ikki bosqichli himoya parolini so'rayapti. "
+                        "Parolni pastdagi matn maydoniga yozing."
+                    )
+                    return True
+                self.telegram_user_flow = None
+                self.ui_event("secure_input", "off")
+                self._say(str(result))
+                return True
+
+            if stage == "two_factor":
+                result = self._telegram_user_call(
+                    "complete_two_factor_login", phrase.strip()
+                )
+                self.telegram_user_flow = None
+                self.ui_event("secure_input", "off")
+                self._say(str(result))
+                return True
+        except Exception as exc:
+            from app.integrations.telegram_telethon import TelegramTelethonError
+            detail = str(exc) if isinstance(exc, TelegramTelethonError) else type(exc).__name__
+            self._say(f"Telegram tasdiqlashida xato: {detail}. Qayta urinib ko'ring yoki 'bekor' deng.")
+            return True
+
+        self.telegram_user_flow = None
+        self.ui_event("secure_input", "off")
+        self._say("Telegram ulanish jarayoni yakunlandi.")
+        return True
 
     def _handle_telegram_phrase(self, phrase: str) -> bool:
         """Advance the Telegram compose flow; sending always needs explicit approval."""
@@ -628,7 +731,12 @@ class MadinaAssistant:
         now = time.monotonic()
         # Ongoing Telegram/GitHub flows must keep accepting follow-up phrases,
         # including in lightweight tests where __init__ was intentionally skipped.
-        flow_active = bool(getattr(self, "telegram_flow", None) or getattr(self, "github_flow", None) or getattr(self, "book_reading", None))
+        flow_active = bool(
+            getattr(self, "telegram_flow", None)
+            or getattr(self, "telegram_user_flow", None)
+            or getattr(self, "github_flow", None)
+            or getattr(self, "book_reading", None)
+        )
         session_active = flow_active or now < getattr(self, "session_expires_at", 0.0)
         wake_word = getattr(getattr(self, "settings", None), "wake_word", "madina")
 
@@ -660,13 +768,19 @@ class MadinaAssistant:
 
         self.session_expires_at = time.monotonic() + getattr(self, "session_timeout_seconds", 300)
         self.awaiting_command = True
-        if phrase.strip():
+        secure_telegram_input = bool(
+            getattr(self, "telegram_user_flow", None)
+            and self.telegram_user_flow.get("stage") in {"phone", "login_code", "two_factor"}
+        )
+        if phrase.strip() and not secure_telegram_input:
             self.ui_event("heard", phrase.strip())
 
         if getattr(self, "github_flow", None):
             keep_listening = self._handle_github_phrase(phrase)
         elif self.telegram_flow:
             keep_listening = self._handle_telegram_phrase(phrase)
+        elif getattr(self, "telegram_user_flow", None):
+            keep_listening = self._handle_telegram_user_phrase(phrase)
         elif self._handle_book_phrase(phrase):
             keep_listening = True
         else:
@@ -725,4 +839,11 @@ class MadinaAssistant:
             print(f"Mikrofon tinglashda xatolik: {exc}")
             self.ui_event("state", "error")
         finally:
+            runtime = getattr(self, "telegram_user_runtime", None)
+            if runtime is not None:
+                try:
+                    runtime.close()
+                except Exception as exc:
+                    print(f"Telegram fon xizmati yopilmadi: {type(exc).__name__}")
+            self.ui_event("secure_input", "off")
             self.ui_event("state", "offline")
