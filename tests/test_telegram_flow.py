@@ -42,5 +42,61 @@ class TelegramVoiceFlowTests(unittest.TestCase):
         self.assertIsNone(assistant.telegram_flow)
 
 
+class TelegramUserLoginFlowTests(unittest.TestCase):
+    def make_assistant(self, stage="phone"):
+        assistant = MadinaAssistant.__new__(MadinaAssistant)
+        assistant.telegram_flow = None
+        assistant.telegram_user_flow = {"stage": stage}
+        assistant.github_flow = None
+        assistant.book_reading = None
+        assistant.session_expires_at = 0.0
+        assistant.session_timeout_seconds = 300
+        assistant.awaiting_command = False
+        assistant.ui_event = Mock()
+        assistant._say = Mock()
+        assistant._telegram_user_call = Mock()
+        return assistant
+
+    def test_phone_is_sent_to_private_login_handler_without_heard_caption(self):
+        assistant = self.make_assistant("phone")
+        assistant._telegram_user_call.return_value = "Kod yuborildi"
+
+        assistant._handle_phrase("+998901234567")
+
+        assistant._telegram_user_call.assert_called_once_with(
+            "request_login_code", "+998901234567"
+        )
+        self.assertEqual(assistant.telegram_user_flow["stage"], "login_code")
+        self.assertFalse(
+            any(call.args[0] == "heard" for call in assistant.ui_event.call_args_list)
+        )
+
+    def test_two_factor_stage_and_success_clear_private_input(self):
+        assistant = self.make_assistant("login_code")
+        assistant._telegram_user_call.side_effect = [
+            "TWO_FACTOR_REQUIRED",
+            "Telegram akkauntiga muvaffaqiyatli ulandingiz.",
+        ]
+
+        assistant._handle_phrase("12345")
+        self.assertEqual(assistant.telegram_user_flow["stage"], "two_factor")
+        assistant._handle_phrase("private-password")
+
+        self.assertIsNone(assistant.telegram_user_flow)
+        assistant.ui_event.assert_any_call("secure_input", "off")
+        self.assertFalse(
+            any(call.args[0] == "heard" for call in assistant.ui_event.call_args_list)
+        )
+
+    def test_cancel_private_login_flow(self):
+        assistant = self.make_assistant("phone")
+
+        assistant._handle_phrase("bekor")
+
+        assistant._telegram_user_call.assert_not_called()
+        self.assertIsNone(assistant.telegram_user_flow)
+        assistant.ui_event.assert_any_call("secure_input", "off")
+
+
 if __name__ == "__main__":
     unittest.main()
