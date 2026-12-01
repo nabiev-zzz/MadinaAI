@@ -21,3 +21,10 @@ models/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Telegram session security
+*.session
+*.session-journal
+
+# Local backup files
+*.bak_*
