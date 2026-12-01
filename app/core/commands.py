@@ -197,6 +197,29 @@ def parse_voice_command(text: str) -> VoiceCommand:
     }:
         return VoiceCommand("telegram_user_contacts")
 
+    # Telegram user-account operations (Telethon, independent of Desktop automation).
+    if value in {"telegram yangi xabarlarni tingla", "telegram xabarlarni tingla", "telegram kiruvchi xabarlarni tingla"}:
+        return VoiceCommand("telegram_user_listen_start")
+    if value in {"telegram xabarlarni tinglashni toxtat", "telegram tinglashni toxtat", "telegram yangi xabarlarni toxtat"}:
+        return VoiceCommand("telegram_user_listen_stop")
+    if value in {"telegram akkauntdan xabar yubor", "telegram akkauntimdan xabar yubor", "telegram user akkauntdan xabar yubor"}:
+        return VoiceCommand("telegram_user_send_start")
+    history_match = re.match(
+        r"^telegram\\s+(?:chat\\s+)?([@a-z0-9_+-]+)\\s+(?:chat\\s+)?(?:tarixini|xabarlarini)\\s+(?:oqi|korsat|oqib ber)$",
+        value,
+    )
+    if history_match:
+        return VoiceCommand("telegram_user_history", argument=history_match.group(1))
+    search_match = re.match(
+        r"^telegram\\s+(?:chat\\s+)?([@a-z0-9_+-]+)\\s+(?:ichida|da)\\s+(.+?)\\s+(?:qidir|izla)$",
+        value,
+    )
+    if search_match:
+        return VoiceCommand(
+            "telegram_user_search",
+            argument=f"{search_match.group(1)}|{search_match.group(2).strip()}",
+        )
+
     # Start Telegram message flow even when no contact is named yet.
     if value in {"telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yubor", "telegramga xabar jonat"}:
         return VoiceCommand("telegram_send_start")
