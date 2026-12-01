@@ -7,6 +7,7 @@ from unittest.mock import patch
 from app.integrations.telegram_telethon import (
     TelegramTelethonClient,
     TelegramTelethonError,
+    TelegramTelethonRuntime,
 )
 
 
@@ -173,6 +174,20 @@ class TelegramTelethonTests(unittest.IsolatedAsyncioTestCase):
             self.fake_client.sent_messages[0][1],
             "Salom",
         )
+
+    async def test_runtime_executes_methods_on_dedicated_loop(self):
+        self.fake_client.authorized = True
+        runtime = TelegramTelethonRuntime(
+            session_path=self.session_path,
+            client_factory=lambda *args, **kwargs: self.fake_client,
+        )
+        try:
+            dialogs = runtime.call("get_dialogs", limit=5)
+            self.assertEqual(len(dialogs), 1)
+            self.assertTrue(self.fake_client.connected)
+        finally:
+            runtime.close()
+        self.assertFalse(self.fake_client.connected)
 
     async def test_disconnect(self):
         await self.client.connect()
