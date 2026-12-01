@@ -180,6 +180,23 @@ def parse_voice_command(text: str) -> VoiceCommand:
         if match:
             return VoiceCommand("github_edit_file", argument=f"{match.group(1)}|{match.group(2).strip()}|{match.group(3).strip()}")
 
+    # Telegram user-account integration (separate from Telegram Desktop automation).
+    if value in {
+        "telegram akkauntimga ulan", "telegram akkauntga ulan",
+        "telegram akkauntimga ulanish", "telegram akkauntga ulanish",
+    }:
+        return VoiceCommand("telegram_user_login")
+    if value in {
+        "telegram chatlarimni korsat", "telegramdagi chatlarimni korsat",
+        "telegram chatlar royxatini korsat", "telegramdagi chatlar royxatini korsat",
+    }:
+        return VoiceCommand("telegram_user_dialogs")
+    if value in {
+        "telegram kontaktlarimni korsat", "telegramdagi kontaktlarimni korsat",
+        "telegram kontaktlar royxatini korsat",
+    }:
+        return VoiceCommand("telegram_user_contacts")
+
     # Start Telegram message flow even when no contact is named yet.
     if value in {"telegramga xabar yubor", "telegramdan xabar yubor", "telegramda xabar yubor", "telegramga xabar jonat"}:
         return VoiceCommand("telegram_send_start")
