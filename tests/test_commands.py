@@ -171,5 +171,24 @@ class VoiceCommandTests(unittest.TestCase):
         self.assertEqual(command.argument, "nabiev-zzz/MadinaAI")
 
 
+    def test_telegram_user_account_login(self):
+        self.assertEqual(
+            parse_voice_command("telegram akkauntimga ulan").name,
+            "telegram_user_login",
+        )
+
+    def test_telegram_user_dialogs(self):
+        self.assertEqual(
+            parse_voice_command("telegram chatlarimni ko'rsat").name,
+            "telegram_user_dialogs",
+        )
+
+    def test_telegram_user_contacts(self):
+        self.assertEqual(
+            parse_voice_command("telegram kontaktlarimni ko'rsat").name,
+            "telegram_user_contacts",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
