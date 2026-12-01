@@ -63,6 +63,15 @@ class TelegramUserSendFlowTests(unittest.TestCase):
         )
         self.assertIsNone(assistant.telegram_user_flow)
 
+    def test_negative_group_id_is_converted_to_integer(self):
+        assistant = self.make_assistant()
+        assistant._handle_telegram_user_phrase("-100123456")
+        assistant._handle_telegram_user_phrase("Guruhga salom")
+        assistant._handle_telegram_user_phrase("ha yubor")
+        assistant._telegram_user_call.assert_called_once_with(
+            "send_message", -100123456, "Guruhga salom", confirmed=True
+        )
+
     def test_cancel_never_sends_message(self):
         assistant = self.make_assistant()
         assistant._handle_telegram_user_phrase("bekor")
