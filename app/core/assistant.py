@@ -433,10 +433,10 @@ class MadinaAssistant:
 
         if stage == "send_recipient":
             recipient = phrase.strip()
-            if not re.fullmatch(r"(?:\d{1,20}|@?[A-Za-z][A-Za-z0-9_]{4,31})", recipient):
+            if not re.fullmatch(r"(?:-?\d{1,20}|@?[A-Za-z][A-Za-z0-9_]{4,31})", recipient):
                 self._say("Chat ID raqami yoki @username kiriting. Bekor qilish uchun 'bekor' deng.")
                 return True
-            flow["recipient"] = recipient.lstrip("@") if not recipient.isdigit() else recipient
+            flow["recipient"] = recipient.lstrip("@")
             flow["stage"] = "send_message"
             self._say(f"{recipient} uchun yuboriladigan xabar matnini kiriting.")
             return True
@@ -459,7 +459,7 @@ class MadinaAssistant:
                 self._say("Xabar yuborilmadi. Yuborish uchun 'ha yubor', bekor qilish uchun 'bekor' deng.")
                 return True
             recipient = flow.get("recipient", "")
-            target: str | int = int(recipient) if recipient.isdigit() else recipient
+            target: str | int = int(recipient) if recipient.lstrip("-").isdigit() else recipient
             try:
                 result = self._telegram_user_call(
                     "send_message", target, flow.get("message", ""), confirmed=True
