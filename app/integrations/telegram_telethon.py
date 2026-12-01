@@ -269,6 +269,7 @@ class TelegramTelethonClient:
             "id": getattr(message, "id", None),
             "date": str(getattr(message, "date", "") or ""),
             "sender_id": getattr(message, "sender_id", None),
+            "chat_id": getattr(message, "chat_id", None),
             "text": getattr(message, "message", "") or "",
             "outgoing": bool(getattr(message, "out", False)),
         }
@@ -324,6 +325,15 @@ class TelegramTelethonClient:
             events.NewMessage(incoming=True),
         )
 
+    async def stop_listening(self) -> None:
+        """Remove the incoming-message handler without disconnecting the account."""
+        if self._new_message_handler is None:
+            return
+        try:
+            self._client.remove_event_handler(self._new_message_handler)
+        finally:
+            self._new_message_handler = None
+
     async def disconnect(self) -> None:
         """Disconnect cleanly; the local session remains available for next login."""
         try:
@@ -349,6 +359,7 @@ class TelegramTelethonRuntime:
         "search_messages",
         "send_message",
         "listen_new_messages",
+        "stop_listening",
     }
 
     def __init__(
