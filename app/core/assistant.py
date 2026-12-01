@@ -202,6 +202,21 @@ class MadinaAssistant:
             self._show_telegram_user_items("get_dialogs", "Oxirgi Telegram chatlaringiz", 15)
         elif command.name == "telegram_user_contacts":
             self._show_telegram_user_items("get_contacts", "Telegram kontaktlaringiz", 20)
+        elif command.name == "telegram_user_history":
+            self._show_telegram_user_history(command.argument)
+        elif command.name == "telegram_user_search":
+            entity, query = command.argument.split("|", 1)
+            self._show_telegram_user_history(entity, query=query)
+        elif command.name == "telegram_user_listen_start":
+            self._start_telegram_user_listener()
+        elif command.name == "telegram_user_listen_stop":
+            self._stop_telegram_user_listener()
+        elif command.name == "telegram_user_send_start":
+            self.telegram_user_flow = {"stage": "send_recipient"}
+            self._say(
+                "Qaysi Telegram chatga xabar yuboray? Chatlar ro'yxatidagi ID raqamini "
+                "yoki username ni kiriting. Keyin xabar matnini va tasdig'ingizni so'rayman."
+            )
         elif command.name == "telegram_send_start":
             self.telegram_flow = {"stage": "contact"}
             self._say("Albatta, jonim. Kimga xabar yuboramiz? Kontakt ismini ayt.")
@@ -334,10 +349,75 @@ class MadinaAssistant:
             username = item.get("username")
             unread = int(item.get("unread_count") or 0)
             suffix = f" (@{username})" if username else ""
+            if method_name == "get_dialogs":
+                suffix += f" [ID: {item.get('id')}]"
             if method_name == "get_dialogs" and unread:
                 suffix += f", {unread} ta o'qilmagan"
             lines.append(f"{index}. {name}{suffix}")
         self._say(title + ":\n" + "\n".join(lines))
+
+    def _show_telegram_user_history(self, entity: str, query: str | None = None) -> None:
+        """Read or search a selected Telegram chat without sending anything."""
+        target: str | int = entity.strip()
+        if target.isdigit():
+            target = int(target)
+        try:
+            if query:
+                messages = self._telegram_user_call(
+                    "search_messages", target, query, limit=10
+                )
+                heading = f"Telegram qidiruv natijalari ({query})"
+            else:
+                messages = self._telegram_user_call("get_history", target, limit=10)
+                heading = "Telegram chatidagi oxirgi xabarlar"
+        except Exception as exc:
+            from app.integrations.telegram_telethon import TelegramTelethonError
+            detail = str(exc) if isinstance(exc, TelegramTelethonError) else type(exc).__name__
+            self._say(f"Telegram xabarlarini olib bo'lmadi: {detail}")
+            return
+
+        if not messages:
+            self._say("Bu chatda mos xabar topilmadi.")
+            return
+        lines = []
+        for item in messages[:8]:
+            direction = "Siz" if item.get("outgoing") else "Ular"
+            body = " ".join(str(item.get("text") or "[matnli bo'lmagan xabar]").split())
+            if len(body) > 180:
+                body = body[:177] + "..."
+            lines.append(f"{direction}: {body}")
+        self._say(heading + ":\n" + "\n".join(lines))
+
+    def _start_telegram_user_listener(self) -> None:
+        """Start incoming-message notifications on the Telethon background loop."""
+        async def notify(message: dict) -> None:
+            body = " ".join(str(message.get("text") or "yangi media xabar").split())
+            if len(body) > 220:
+                body = body[:217] + "..."
+            notice = "Telegramdan yangi xabar keldi. " + body
+            threading.Thread(
+                target=self._say,
+                args=(notice,),
+                daemon=True,
+                name="madina-telegram-notification",
+            ).start()
+
+        try:
+            self._telegram_user_call("listen_new_messages", notify)
+            self._say("Telegramdagi yangi kiruvchi xabarlarni kuzatishni boshladim.")
+        except Exception as exc:
+            from app.integrations.telegram_telethon import TelegramTelethonError
+            detail = str(exc) if isinstance(exc, TelegramTelethonError) else type(exc).__name__
+            self._say(f"Telegram xabarlarini tinglashni boshlay olmadim: {detail}")
+
+    def _stop_telegram_user_listener(self) -> None:
+        try:
+            self._telegram_user_call("stop_listening")
+            self._say("Telegramdagi yangi xabarlar bildirishnomasini to'xtatdim.")
+        except Exception as exc:
+            from app.integrations.telegram_telethon import TelegramTelethonError
+            detail = str(exc) if isinstance(exc, TelegramTelethonError) else type(exc).__name__
+            self._say(f"Telegram tinglashini to'xtata olmadim: {detail}")
 
     def _handle_telegram_user_phrase(self, phrase: str) -> bool:
         """Handle private login input without echoing it into captions or AI memory."""
@@ -348,7 +428,50 @@ class MadinaAssistant:
         if value in {"bekor", "bekor qil", "cancel"}:
             self.telegram_user_flow = None
             self.ui_event("secure_input", "off")
-            self._say("Telegram akkauntiga ulanish jarayoni bekor qilindi.")
+            self._say("Telegram jarayoni bekor qilindi.")
+            return True
+
+        if stage == "send_recipient":
+            recipient = phrase.strip()
+            if not re.fullmatch(r"(?:\\d{1,20}|@?[A-Za-z][A-Za-z0-9_]{4,31})", recipient):
+                self._say("Chat ID raqami yoki @username kiriting. Bekor qilish uchun 'bekor' deng.")
+                return True
+            flow["recipient"] = recipient.lstrip("@") if not recipient.isdigit() else recipient
+            flow["stage"] = "send_message"
+            self._say(f"{recipient} uchun yuboriladigan xabar matnini kiriting.")
+            return True
+
+        if stage == "send_message":
+            message = phrase.strip()
+            if not message:
+                self._say("Xabar matni bo'sh. Matn kiriting yoki 'bekor' deng.")
+                return True
+            flow["message"] = message
+            flow["stage"] = "send_confirm"
+            self._say(
+                f"Diqqat. {flow['recipient']} chatiga aynan quyidagi xabar yuboriladi: "
+                f"{message}. Yuborish uchun 'ha yubor' deb aniq tasdiqlang."
+            )
+            return True
+
+        if stage == "send_confirm":
+            if value not in {"ha yubor", "tasdiqlayman", "jonat"}:
+                self._say("Xabar yuborilmadi. Yuborish uchun 'ha yubor', bekor qilish uchun 'bekor' deng.")
+                return True
+            recipient = flow.get("recipient", "")
+            target: str | int = int(recipient) if recipient.isdigit() else recipient
+            try:
+                result = self._telegram_user_call(
+                    "send_message", target, flow.get("message", ""), confirmed=True
+                )
+            except Exception as exc:
+                from app.integrations.telegram_telethon import TelegramTelethonError
+                detail = str(exc) if isinstance(exc, TelegramTelethonError) else type(exc).__name__
+                self.telegram_user_flow = None
+                self._say(f"Telegram xabarini yuborib bo'lmadi: {detail}")
+                return True
+            self.telegram_user_flow = None
+            self._say(str(result))
             return True
 
         try:
